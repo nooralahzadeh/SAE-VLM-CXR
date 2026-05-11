@@ -1,20 +1,14 @@
-You are one login away from a public anonymous link.
+GitHub Pages live site (renders the dashboard as HTML):
+  https://nooralahzadeh.github.io/SAE-VLM-CXR/
 
-A) GitHub (new repo, generic name — not your real name if you want URL hygiene)
-   cd THIS_FOLDER
-   git remote add origin https://github.com/YOUR_USER/YOUR_REPO.git
-   git push -u origin main
+Push updates from RadVLM repo root:
+  cd paper/dashboard_public_radvlm
+  git push -u origin main
+  (Default remote: https://github.com/nooralahzadeh/SAE-VLM-CXR.git — override next run with DASHBOARD_PUBLISH_ORIGIN=... bash scripts/publish_dashboard_public_radvlm.sh)
 
-B) GitHub Pages
-   Repo → Settings → Pages → Deploy from branch "main" / folder "/" 
-   Wait for: https://YOUR_USER.github.io/YOUR_REPO/
+Pages setup: repo Settings → Pages → branch main, folder / (root).
 
-C) Anonymous GitHub (double-blind safe URL)
-   https://anonymous.4open.science/
-   Sign in → Add repository or Pages URL → List strings to redact (name, email, institution)
-   Copy the issued link: https://anonymous.4open.science/r/XXXXXXXX
-   Put that link in the paper—not the raw github.io URL.
+Anonymous GitHub (https://anonymous.4open.science/) mirrors repo files; for an interactive HTML demo,
+register the GitHub Pages URL above so reviewers open the rendered site, not only raw index.html.
 
-If "git commit" failed locally: set identity once:
-   git config user.email "you@example.com"
-   git config user.name "Artifact Host"
+If the site was blank before: index.html now sets <base href> for project URLs without a trailing slash.
