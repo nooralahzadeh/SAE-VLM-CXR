@@ -3,6 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Project Pages (/user/repo) often omit trailing slash; without <base>, ./preload.js resolves to /preload.js (404). -->
+<base id="dashboard-base" href="./">
+<script>
+(function () {
+  var p = (location.pathname || "/").replace(/\/index\.html?$/i, "");
+  if (!p.endsWith("/")) p += "/";
+  var el = document.getElementById("dashboard-base");
+  if (el) el.href = p || "./";
+})();
+</script>
 <title>SAE Feature Explorer — RadVLM Layer 16</title>
 <style>
   :root {

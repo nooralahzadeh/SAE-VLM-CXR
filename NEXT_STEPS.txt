@@ -1,25 +1,20 @@
-You are one login away from a public site + optional Anonymous GitHub mirror.
+You are one login away from a public anonymous link.
 
-Remote already configured for this bundle:
-  origin = https://github.com/nooralahzadeh/SAE-VLM-CXR.git
-
-A) Push from this folder (authenticate when prompted, or use SSH)
-   cd paper/dashboard_public_radvlm   # from RadVLM repo root
-   git push -u origin main
-
-   If HTTPS asks for password: use a GitHub Personal Access Token (classic), not account password.
-   Or switch remote and push:
-   git remote set-url origin git@github.com:nooralahzadeh/SAE-VLM-CXR.git
+A) GitHub (new repo, generic name — not your real name if you want URL hygiene)
+   cd THIS_FOLDER
+   git remote add origin https://github.com/YOUR_USER/YOUR_REPO.git
    git push -u origin main
 
 B) GitHub Pages
-   Repo: https://github.com/nooralahzadeh/SAE-VLM-CXR
-   Settings → Pages → Deploy from branch "main" / folder "/ (root)"
-   Site URL: https://nooralahzadeh.github.io/SAE-VLM-CXR/
+   Repo → Settings → Pages → Deploy from branch "main" / folder "/" 
+   Wait for: https://YOUR_USER.github.io/YOUR_REPO/
 
-C) Anonymous GitHub (double-blind — hides github.com identity in reviewer-facing URL)
+C) Anonymous GitHub (double-blind safe URL)
    https://anonymous.4open.science/
-   Sign in → point at this repo or the Pages URL above → list strings to redact
-   Use the issued https://anonymous.4open.science/r/... link in the paper if required.
+   Sign in → Add repository or Pages URL → List strings to redact (name, email, institution)
+   Copy the issued link: https://anonymous.4open.science/r/XXXXXXXX
+   Put that link in the paper—not the raw github.io URL.
 
-If git commit fails on another machine: git config user.email / user.name once.
+If "git commit" failed locally: set identity once:
+   git config user.email "you@example.com"
+   git config user.name "Artifact Host"
