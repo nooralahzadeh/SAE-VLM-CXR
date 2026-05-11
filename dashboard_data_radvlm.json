@@ -1,0 +1,617 @@
+{
+  "model": "radvlm",
+  "layer": 16,
+  "features": [
+    {
+      "feature_idx": 5872,
+      "role": "boost",
+      "error_type": "false_finding",
+      "headline_delta": 0.28,
+      "n_firings": 43626,
+      "mean_activation": 8.43,
+      "n_unique_studies": 9951,
+      "p50_pos_norm": 0.66,
+      "frac_late_decode": 0.65,
+      "examples": [
+        {
+          "activation": 20.83,
+          "study_id": "s55738961",
+          "snippet": "\u2026The lungs are clear. The cardiomediastinal silhouette is within normal\u2026"
+        },
+        {
+          "activation": 20.72,
+          "study_id": "s51161435",
+          "snippet": "\u2026The lungs are clear. The cardiomediastinal silhouette is within normal\u2026"
+        },
+        {
+          "activation": 20.71,
+          "study_id": "s57174191",
+          "snippet": "\u2026The lungs are clear. The cardiomediastinal silhouette is within normal\u2026"
+        }
+      ]
+    },
+    {
+      "feature_idx": 16965,
+      "role": "boost",
+      "error_type": "false_finding",
+      "headline_delta": 0.27,
+      "n_firings": 863,
+      "mean_activation": 4.25,
+      "n_unique_studies": 290,
+      "p50_pos_norm": 0.61,
+      "frac_late_decode": 0.7,
+      "examples": [
+        {
+          "activation": 7.83,
+          "study_id": "s55542056",
+          "snippet": "\u2026idence of pneumothorax. The lung volumes are normal. Normal size of the cardiac silhouette. Normal h\u2026"
+        },
+        {
+          "activation": 7.56,
+          "study_id": "s57403825",
+          "snippet": "\u2026There is no evidence of pneumothorax. There is a small left pleural effusion. There is no\u2026"
+        },
+        {
+          "activation": 7.54,
+          "study_id": "s51177669",
+          "snippet": "\u2026There is no evidence of pneumothorax. There is no evidence of pulmonary edema. There is no\u2026"
+        }
+      ]
+    },
+    {
+      "feature_idx": 15810,
+      "role": "boost",
+      "error_type": "false_finding",
+      "headline_delta": 0.3,
+      "n_firings": 932,
+      "mean_activation": 5.67,
+      "n_unique_studies": 43,
+      "p50_pos_norm": 0.76,
+      "frac_late_decode": 0.87,
+      "examples": [
+        {
+          "activation": 18.42,
+          "study_id": "s58637592",
+          "snippet": "\u2026is a prosthetic aortic valve. There is a prosthetic aortic valve. There"
+        },
+        {
+          "activation": 18.31,
+          "study_id": "s58637592",
+          "snippet": "\u2026is a prosthetic aortic valve. There is a prosthetic aortic valve. There is a prosthetic aortic valv\u2026"
+        },
+        {
+          "activation": 18.28,
+          "study_id": "s58637592",
+          "snippet": "\u2026is a prosthetic aortic valve. There is a prosthetic aortic valve. There is a prosthetic aortic valv\u2026"
+        }
+      ]
+    },
+    {
+      "feature_idx": 31611,
+      "role": "supp",
+      "error_type": "false_finding",
+      "headline_delta": -0.16,
+      "n_firings": 34058,
+      "mean_activation": 3.89,
+      "n_unique_studies": 2853,
+      "p50_pos_norm": 0.61,
+      "frac_late_decode": 0.65,
+      "examples": [
+        {
+          "activation": 10.39,
+          "study_id": "s57724613",
+          "snippet": "\u2026ead tip in the distal SVC. Heart size is upper limits of normal. There is mild prominence of the pul\u2026"
+        },
+        {
+          "activation": 10.21,
+          "study_id": "s51195859",
+          "snippet": "\u2026e with distal lead tip in the proximal right atrium. There is a right-sided Swan-Ganz catheter with\u2026"
+        },
+        {
+          "activation": 10.18,
+          "study_id": "s51869794",
+          "snippet": "\u2026e with the distal lead tip in the distal SVC. There is an enteric tube whose side port is at the GE\u2026"
+        }
+      ]
+    },
+    {
+      "feature_idx": 1925,
+      "role": "boost",
+      "error_type": "missing_finding",
+      "headline_delta": 0.37,
+      "n_firings": 167720,
+      "mean_activation": 3.22,
+      "n_unique_studies": 9951,
+      "p50_pos_norm": 0.43,
+      "frac_late_decode": 0.44,
+      "examples": [
+        {
+          "activation": 10.02,
+          "study_id": "s51102964",
+          "snippet": "\u2026reflect areas of atelectasis. No pneumothorax is identified. Multiple old bilateral rib fractures a\u2026"
+        },
+        {
+          "activation": 9.96,
+          "study_id": "s55169612",
+          "snippet": "\u2026A vagal nerve stimulator is present. Multiple old right rib fractures are noted."
+        },
+        {
+          "activation": 9.81,
+          "study_id": "s55169612",
+          "snippet": "\u2026al. A vagal nerve stimulator is present. Multiple old right rib fractures are noted."
+        }
+      ]
+    },
+    {
+      "feature_idx": 20872,
+      "role": "boost",
+      "error_type": "missing_finding",
+      "headline_delta": 0.23,
+      "n_firings": 440,
+      "mean_activation": 3.05,
+      "n_unique_studies": 152,
+      "p50_pos_norm": 0.17,
+      "frac_late_decode": 0.25,
+      "examples": [
+        {
+          "activation": 10.43,
+          "study_id": "s55617285",
+          "snippet": "\u2026The lungs are clear. There is no pneumothorax or pleural effusion. The oss\u2026"
+        },
+        {
+          "activation": 8.92,
+          "study_id": "s59832094",
+          "snippet": "\u2026The lungs are clear. The cardiomediastinal silhouette\u2026"
+        },
+        {
+          "activation": 8.55,
+          "study_id": "s59832094",
+          "snippet": "\u2026The lungs are clear. The cardiomediastinal silhouette is within normal\u2026"
+        }
+      ]
+    },
+    {
+      "feature_idx": 2541,
+      "role": "supp",
+      "error_type": "missing_finding",
+      "headline_delta": -0.09,
+      "n_firings": 20972,
+      "mean_activation": 7.12,
+      "n_unique_studies": 6798,
+      "p50_pos_norm": 0.63,
+      "frac_late_decode": 0.66,
+      "examples": [
+        {
+          "activation": 16.86,
+          "study_id": "s58791582",
+          "snippet": "\u2026e left pleural effusion with associated left basilar atelectasis. There is no pneumothorax. The righ\u2026"
+        },
+        {
+          "activation": 16.81,
+          "study_id": "s56842090",
+          "snippet": "\u2026ht greater than left. There is pulmonary vascular congestion and mild pulmonary edema. The cardiac s\u2026"
+        },
+        {
+          "activation": 16.8,
+          "study_id": "s52113700",
+          "snippet": "\u2026e left pleural effusion with associated left basilar atelectasis. The right lung is clear. There is\u2026"
+        }
+      ]
+    },
+    {
+      "feature_idx": 28456,
+      "role": "boost",
+      "error_type": "wrong_location",
+      "headline_delta": 0.06,
+      "n_firings": 47526,
+      "mean_activation": 2.78,
+      "n_unique_studies": 4952,
+      "p50_pos_norm": 0.49,
+      "frac_late_decode": 0.5,
+      "examples": [
+        {
+          "activation": 7.64,
+          "study_id": "s54202600",
+          "snippet": "\u2026umothorax. There are low lung volumes. Bibasilar opacities are a combination of atelectasis and smal\u2026"
+        },
+        {
+          "activation": 6.96,
+          "study_id": "s54202600",
+          "snippet": "\u2026x. There are low lung volumes. Bibasilar opacities are a combination of atelectasis and small effusi\u2026"
+        },
+        {
+          "activation": 6.84,
+          "study_id": "s58227756",
+          "snippet": "\u2026C. There is no pneumothorax. Bibasilar opacities are a combination of small effusions and adjacent a\u2026"
+        }
+      ]
+    },
+    {
+      "feature_idx": 4240,
+      "role": "supp",
+      "error_type": "wrong_location",
+      "headline_delta": -0.09,
+      "n_firings": 2203,
+      "mean_activation": 4.08,
+      "n_unique_studies": 825,
+      "p50_pos_norm": 0.92,
+      "frac_late_decode": 0.98,
+      "examples": [
+        {
+          "activation": 9.52,
+          "study_id": "s57943543",
+          "snippet": "\u2026tion. Moderate cardiomegaly. No pleural effusions. No pulmonary edema. No pneumonia."
+        },
+        {
+          "activation": 9.4,
+          "study_id": "s52848283",
+          "snippet": "\u2026rdiomegaly. No pleural effusions. No pulmonary edema. No pneumonia."
+        },
+        {
+          "activation": 9.36,
+          "study_id": "s53302198",
+          "snippet": "\u2026ax. No pleural effusions. No pulmonary edema."
+        }
+      ]
+    },
+    {
+      "feature_idx": 7046,
+      "role": "boost",
+      "error_type": "wrong_severity",
+      "headline_delta": 0.05,
+      "n_firings": 917,
+      "mean_activation": 6.28,
+      "n_unique_studies": 502,
+      "p50_pos_norm": 0.63,
+      "frac_late_decode": 0.69,
+      "examples": [
+        {
+          "activation": 13.62,
+          "study_id": "s55291772",
+          "snippet": "\u2026ve subcutaneous emphysema in the right neck and chest wall. There is no pneumothorax. There are mode\u2026"
+        },
+        {
+          "activation": 13.61,
+          "study_id": "s53902574",
+          "snippet": "\u2026f subcutaneous emphysema in the right chest wall. There is a small amount of atelectasis at the righ\u2026"
+        },
+        {
+          "activation": 13.58,
+          "study_id": "s51797227",
+          "snippet": "\u2026omediastinal silhouette is within normal limits. Right chest wall port is seen with catheter tip in\u2026"
+        }
+      ]
+    },
+    {
+      "feature_idx": 29962,
+      "role": "supp",
+      "error_type": "wrong_severity",
+      "headline_delta": -0.11,
+      "n_firings": 2321,
+      "mean_activation": 2.85,
+      "n_unique_studies": 390,
+      "p50_pos_norm": 0.65,
+      "frac_late_decode": 0.76,
+      "examples": [
+        {
+          "activation": 7.94,
+          "study_id": "s54199015",
+          "snippet": "\u2026is normal. The aorta is tortuous. There is no pneumothorax or pleural effusion. There is no focal c\u2026"
+        },
+        {
+          "activation": 7.87,
+          "study_id": "s56499977",
+          "snippet": "\u2026ildly enlarged. The aorta is tortuous. There is no pleural effusion or pneumothorax. The lungs appea\u2026"
+        },
+        {
+          "activation": 7.83,
+          "study_id": "s58872265",
+          "snippet": "\u2026ildly enlarged. The aorta is tortuous. There is no pleural effusion or pneumothorax. The lungs appea\u2026"
+        }
+      ]
+    },
+    {
+      "feature_idx": 8368,
+      "role": "supp",
+      "error_type": "wrong_severity",
+      "headline_delta": -0.1,
+      "n_firings": 89383,
+      "mean_activation": 3.47,
+      "n_unique_studies": 7294,
+      "p50_pos_norm": 0.76,
+      "frac_late_decode": 0.87,
+      "examples": [
+        {
+          "activation": 10.28,
+          "study_id": "s58637592",
+          "snippet": "\u2026s a prosthetic pulmonary valve. There is a prosthetic pulmonic valve. There is a prosthetic pulmonic\u2026"
+        },
+        {
+          "activation": 9.92,
+          "study_id": "s52234730",
+          "snippet": "\u2026There is a nasogastric tube whose distal tip and side port are below the GE junction. There is a lef\u2026"
+        },
+        {
+          "activation": 9.67,
+          "study_id": "s53476404",
+          "snippet": "\u2026here is mild pulmonary edema. There is atelectasis at the lung bases."
+        }
+      ]
+    }
+  ],
+  "per_type_delta": {
+    "31611": {
+      "false_finding": -0.16,
+      "missing_finding": 0.04,
+      "wrong_location": -0.03,
+      "wrong_severity": -0.04
+    },
+    "15810": {
+      "false_finding": 0.3,
+      "missing_finding": 0.08,
+      "wrong_location": 0.0,
+      "wrong_severity": -0.02
+    },
+    "2541": {
+      "false_finding": 0.14,
+      "missing_finding": -0.09,
+      "wrong_location": -0.02,
+      "wrong_severity": -0.04
+    },
+    "1925": {
+      "false_finding": 0.15,
+      "missing_finding": 0.37,
+      "wrong_location": -0.08,
+      "wrong_severity": 0.0
+    },
+    "4240": {
+      "false_finding": 0.2,
+      "missing_finding": 0.06,
+      "wrong_location": -0.09,
+      "wrong_severity": -0.03
+    },
+    "28456": {
+      "false_finding": -0.03,
+      "missing_finding": 0.04,
+      "wrong_location": 0.06,
+      "wrong_severity": -0.02
+    },
+    "29962": {
+      "false_finding": 0.18,
+      "missing_finding": 0.08,
+      "wrong_location": 0.02,
+      "wrong_severity": -0.11
+    },
+    "7046": {
+      "false_finding": 0.04,
+      "missing_finding": 0.01,
+      "wrong_location": -0.04,
+      "wrong_severity": 0.05
+    },
+    "5872": {
+      "false_finding": 0.28,
+      "missing_finding": 0.08,
+      "wrong_location": 0.0,
+      "wrong_severity": -0.1
+    },
+    "16965": {
+      "false_finding": 0.27,
+      "missing_finding": 0.06,
+      "wrong_location": -0.06,
+      "wrong_severity": -0.06
+    },
+    "20872": {
+      "false_finding": 0.11,
+      "missing_finding": 0.23,
+      "wrong_location": -0.02,
+      "wrong_severity": -0.08
+    },
+    "8368": {
+      "false_finding": 0.22,
+      "missing_finding": 0.17,
+      "wrong_location": -0.03,
+      "wrong_severity": -0.1
+    }
+  },
+  "similarity": {
+    "indices": [
+      5872,
+      16965,
+      15810,
+      31611,
+      1925,
+      20872,
+      2541,
+      28456,
+      4240,
+      7046,
+      29962,
+      8368
+    ],
+    "matrix": [
+      [
+        1.0,
+        0.05,
+        0.05,
+        0.004,
+        0.04,
+        0.029,
+        0.11,
+        -0.054,
+        0.013,
+        -0.014,
+        -0.025,
+        -0.09
+      ],
+      [
+        0.05,
+        1.0,
+        -0.003,
+        -0.026,
+        0.007,
+        0.048,
+        0.043,
+        0.002,
+        0.009,
+        0.028,
+        -0.046,
+        -0.051
+      ],
+      [
+        0.05,
+        -0.003,
+        1.0,
+        0.02,
+        0.047,
+        0.003,
+        0.057,
+        -0.043,
+        0.047,
+        0.033,
+        0.04,
+        0.057
+      ],
+      [
+        0.004,
+        -0.026,
+        0.02,
+        1.0,
+        0.04,
+        -0.016,
+        0.001,
+        -0.051,
+        -0.034,
+        0.025,
+        -0.062,
+        -0.039
+      ],
+      [
+        0.04,
+        0.007,
+        0.047,
+        0.04,
+        1.0,
+        -0.015,
+        0.036,
+        0.035,
+        -0.005,
+        -0.026,
+        0.009,
+        0.086
+      ],
+      [
+        0.029,
+        0.048,
+        0.003,
+        -0.016,
+        -0.015,
+        1.0,
+        -0.001,
+        0.025,
+        -0.026,
+        0.028,
+        0.033,
+        -0.032
+      ],
+      [
+        0.11,
+        0.043,
+        0.057,
+        0.001,
+        0.036,
+        -0.001,
+        1.0,
+        0.005,
+        0.015,
+        0.001,
+        -0.055,
+        0.019
+      ],
+      [
+        -0.054,
+        0.002,
+        -0.043,
+        -0.051,
+        0.035,
+        0.025,
+        0.005,
+        1.0,
+        0.008,
+        0.021,
+        -0.037,
+        -0.011
+      ],
+      [
+        0.013,
+        0.009,
+        0.047,
+        -0.034,
+        -0.005,
+        -0.026,
+        0.015,
+        0.008,
+        1.0,
+        -0.014,
+        0.005,
+        0.021
+      ],
+      [
+        -0.014,
+        0.028,
+        0.033,
+        0.025,
+        -0.026,
+        0.028,
+        0.001,
+        0.021,
+        -0.014,
+        1.0,
+        -0.03,
+        -0.005
+      ],
+      [
+        -0.025,
+        -0.046,
+        0.04,
+        -0.062,
+        0.009,
+        0.033,
+        -0.055,
+        -0.037,
+        0.005,
+        -0.03,
+        1.0,
+        0.034
+      ],
+      [
+        -0.09,
+        -0.051,
+        0.057,
+        -0.039,
+        0.086,
+        -0.032,
+        0.019,
+        -0.011,
+        0.021,
+        -0.005,
+        0.034,
+        1.0
+      ]
+    ]
+  },
+  "patterns": {
+    "31611": "Confident support-device language",
+    "15810": "Repetition-loop detector",
+    "2541": "Clinical finding descriptions",
+    "1925": "Listing incidental findings",
+    "4240": "End-of-report negation chain",
+    "28456": "Bibasilar opacity descriptions",
+    "29962": "Generic-normal severity template",
+    "7046": "Subcutaneous emphysema / chest wall",
+    "5872": "Anatomic checklist opening",
+    "16965": "Explicit negation statements",
+    "20872": "Anatomic checklist (osseous)",
+    "8368": "Late-report repetition / devices"
+  },
+  "source": "v3_causal"
+}

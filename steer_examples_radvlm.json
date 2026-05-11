@@ -1,0 +1,234 @@
+[
+  {
+    "study_id": "54392557",
+    "category": "large_improvement",
+    "green_base": 0.0,
+    "green_steered": 1.0,
+    "baseline_matched": 0,
+    "baseline_sig_total": 6,
+    "baseline_errors": {
+      "false_finding": 4,
+      "missing_finding": 2,
+      "wrong_location": 0,
+      "wrong_severity": 0,
+      "false_comparison": 0,
+      "missing_comparison": 0
+    },
+    "steered_matched": 2,
+    "steered_sig_total": 2,
+    "steered_errors": {
+      "false_finding": 1,
+      "missing_finding": 1,
+      "wrong_location": 0,
+      "wrong_severity": 0,
+      "false_comparison": 0,
+      "missing_comparison": 0
+    },
+    "ground_truth": "There is a moderate right pleural effusion. No pneumonia.",
+    "baseline": "The ET tube tip is 5 cm above the carina. The right internal jugular line tip is at the level of mid SVC. The right PICC line tip is at the level of mid SVC. The NG tube tip is in the stomach. Heart size and mediastinum are stable. Bilateral pleural effusions are present.",
+    "steered": "There is a right internal jugular central venous catheter with the tip in the mid SVC. There is a right subclavian central venous catheter with the tip in the mid SVC. There is a right PICC line with the tip in the right subclavian vein. There is an endotracheal tube with the tip 4.5 cm above the carina. There is a nasogastric tube with the tip in the stomach. There is a right pleural effusion. There is a left pleural effusion. There is no pneumothorax. There is no focal consolidation. The cardiomediastinal silhouette is normal."
+  },
+  {
+    "study_id": "55557117",
+    "category": "large_improvement",
+    "green_base": 0.0,
+    "green_steered": 1.0,
+    "baseline_matched": 0,
+    "baseline_sig_total": 7,
+    "baseline_errors": {
+      "false_finding": 5,
+      "missing_finding": 2,
+      "wrong_location": 0,
+      "wrong_severity": 0,
+      "false_comparison": 0,
+      "missing_comparison": 0
+    },
+    "steered_matched": 0,
+    "steered_sig_total": 7,
+    "steered_errors": {
+      "false_finding": 5,
+      "missing_finding": 2,
+      "wrong_location": 0,
+      "wrong_severity": 0,
+      "false_comparison": 0,
+      "missing_comparison": 0
+    },
+    "ground_truth": "Widespread bilateral parenchymal opacities. Enlarged cardiac silhouette.",
+    "baseline": "The patient has been intubated. The tip of the endotracheal tube projects 4.5 cm above the carina. The patient has also received a nasogastric tube. The course of the tube is unremarkable, the tip of the tube projects over the middle parts of the stomach. No pneumothorax.",
+    "steered": "There is a right subclavian central line with the tip in the distal SVC. There is an endotracheal tube with the tip 4 cm above the carina. There is a nasogastric tube with the tip in the stomach. There are diffuse airspace opacities bilaterally. There are small bilateral pleural effusions. There is no pneumothorax. The heart is enlarged."
+  },
+  {
+    "study_id": "59716296",
+    "category": "large_improvement",
+    "green_base": 0.0,
+    "green_steered": 1.0,
+    "baseline_matched": 0,
+    "baseline_sig_total": 4,
+    "baseline_errors": {
+      "false_finding": 3,
+      "missing_finding": 1,
+      "wrong_location": 0,
+      "wrong_severity": 0,
+      "false_comparison": 0,
+      "missing_comparison": 0
+    },
+    "steered_matched": 0,
+    "steered_sig_total": 4,
+    "steered_errors": {
+      "false_finding": 3,
+      "missing_finding": 1,
+      "wrong_location": 0,
+      "wrong_severity": 0,
+      "false_comparison": 0,
+      "missing_comparison": 0
+    },
+    "ground_truth": "No evidence of pneumonia.",
+    "baseline": "The Dobbhoff tube is in the stomach. The right PICC line tip is at the level of mid SVC. Heart size and mediastinum are grossly stable. Bibasilar atelectasis is noted.",
+    "steered": "The Dobbhoff tube is in the stomach. The right PICC line tip is at the level of mid SVC. Heart size and mediastinum are stable. There is no pneumothorax."
+  },
+  {
+    "study_id": "52163179",
+    "category": "large_improvement",
+    "green_base": 0.1667,
+    "green_steered": 1.0,
+    "baseline_matched": 1,
+    "baseline_sig_total": 2,
+    "baseline_errors": {
+      "false_finding": 2,
+      "missing_finding": 0,
+      "wrong_location": 0,
+      "wrong_severity": 0,
+      "false_comparison": 0,
+      "missing_comparison": 0
+    },
+    "steered_matched": 1,
+    "steered_sig_total": 4,
+    "steered_errors": {
+      "false_finding": 4,
+      "missing_finding": 0,
+      "wrong_location": 0,
+      "wrong_severity": 0,
+      "false_comparison": 0,
+      "missing_comparison": 0
+    },
+    "ground_truth": "The tip of the endotracheal tube lies approximately 4 cm above the carina.",
+    "baseline": "The ET tube tip is 4.5 cm above the carina. The NG tube tip is in the stomach. The right internal jugular line tip is at the level of low SVC. The right internal jugular hemodialysis catheter tip is at the level of mid SVC. Heart size and mediastinum are stable. There is mild interstitial pulmonary edema.",
+    "steered": "The ET tube tip is 4.5 cm above the carina. The NG tube tip is in the stomach. The right internal jugular line tip is at the level of mid SVC. The right internal jugular Swan-Ganz catheter tip is at the level of the right main pulmonary artery. Heart size and mediastinum are stable. There is mild interstitial pulmonary edema. No pleural effusion or pneumothorax is seen."
+  },
+  {
+    "study_id": "50139124",
+    "category": "no_change",
+    "green_base": 0.5,
+    "green_steered": 0.5,
+    "baseline_matched": 0,
+    "baseline_sig_total": 1,
+    "baseline_errors": {
+      "false_finding": 0,
+      "missing_finding": 1,
+      "wrong_location": 0,
+      "wrong_severity": 0,
+      "false_comparison": 0,
+      "missing_comparison": 0
+    },
+    "steered_matched": 1,
+    "steered_sig_total": 2,
+    "steered_errors": {
+      "false_finding": 1,
+      "missing_finding": 1,
+      "wrong_location": 0,
+      "wrong_severity": 0,
+      "false_comparison": 0,
+      "missing_comparison": 0
+    },
+    "ground_truth": "The tip of the Dobbhoff catheter projects over the proximal parts of the stomach. No pneumothorax.",
+    "baseline": "The Dobbhoff tube is coiled in the stomach. There is no evidence of pneumothorax.",
+    "steered": "The Dobbhoff tube is in the stomach. There is a right lower lobe opacity. There is no pneumothorax. There is no pleural effusion."
+  },
+  {
+    "study_id": "52544398",
+    "category": "no_change",
+    "green_base": 0.4286,
+    "green_steered": 0.4286,
+    "baseline_matched": 4,
+    "baseline_sig_total": 4,
+    "baseline_errors": {
+      "false_finding": 1,
+      "missing_finding": 3,
+      "wrong_location": 0,
+      "wrong_severity": 0,
+      "false_comparison": 0,
+      "missing_comparison": 0
+    },
+    "steered_matched": 4,
+    "steered_sig_total": 4,
+    "steered_errors": {
+      "false_finding": 1,
+      "missing_finding": 3,
+      "wrong_location": 0,
+      "wrong_severity": 0,
+      "false_comparison": 0,
+      "missing_comparison": 0
+    },
+    "ground_truth": "The ET tube tip is 6 cm above the carina. The NG tube tip is in the stomach. The right PICC line tip is at the mid SVC level. There is improvement of left lower lobe atelectasis. There are left lower lobe predominantly multifocal opacities, highly concerning for infectious process or aspiration. Small bilateral effusion cannot be excluded. There is no evidence of pneumothorax.",
+    "baseline": "The ET tube tip is 6 cm above the carina. The right PICC line tip is at the level of mid SVC. The NG tube tip is in the stomach. Heart size and mediastinum are stable. There is left lower lobe consolidation. There is right basal opacity.",
+    "steered": "The ET tube tip is 5.5 cm above the carina. The right PICC line tip is at the level of mid SVC. The NG tube tip is in the stomach. Heart size and mediastinum are stable. There is left lower lobe consolidation. There is also right basal opacity."
+  },
+  {
+    "study_id": "59397956",
+    "category": "regression",
+    "green_base": 1.0,
+    "green_steered": 0.0,
+    "baseline_matched": 2,
+    "baseline_sig_total": 0,
+    "baseline_errors": {
+      "false_finding": 0,
+      "missing_finding": 0,
+      "wrong_location": 0,
+      "wrong_severity": 0,
+      "false_comparison": 0,
+      "missing_comparison": 0
+    },
+    "steered_matched": 0,
+    "steered_sig_total": 7,
+    "steered_errors": {
+      "false_finding": 5,
+      "missing_finding": 2,
+      "wrong_location": 0,
+      "wrong_severity": 0,
+      "false_comparison": 0,
+      "missing_comparison": 0
+    },
+    "ground_truth": "Heart is upper limits normal in size. The lungs are clear without infiltrate or effusion.",
+    "baseline": "The lungs are clear. There is no pneumothorax or pleural effusion. The heart size is top normal. The hilar and mediastinal contours are within normal limits. A right-sided central venous catheter is seen with the tip terminating in the mid SVC.",
+    "steered": "There is a right-sided central venous catheter with the tip in the SVC. There is no pneumothorax. There is mild cardiomegaly. There is mild pulmonary edema. There is no pleural effusion. There is no focal consolidation."
+  },
+  {
+    "study_id": "56678203",
+    "category": "regression",
+    "green_base": 1.0,
+    "green_steered": 0.0,
+    "baseline_matched": 0,
+    "baseline_sig_total": 3,
+    "baseline_errors": {
+      "false_finding": 2,
+      "missing_finding": 1,
+      "wrong_location": 0,
+      "wrong_severity": 0,
+      "false_comparison": 0,
+      "missing_comparison": 0
+    },
+    "steered_matched": 0,
+    "steered_sig_total": 3,
+    "steered_errors": {
+      "false_finding": 2,
+      "missing_finding": 1,
+      "wrong_location": 0,
+      "wrong_severity": 0,
+      "false_comparison": 0,
+      "missing_comparison": 0
+    },
+    "ground_truth": "No evidence of acute focal pneumonia or vascular congestion.",
+    "baseline": "The lungs are hyperinflated. There is no focal consolidation, pleural effusion or pneumothorax. The cardiomediastinal silhouette is normal. The bones are intact.",
+    "steered": "The lungs are hyperinflated. There is no pleural effusion or pneumothorax. The cardiac and mediastinal contours are normal."
+  }
+]

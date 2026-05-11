@@ -1,0 +1,29 @@
+{
+  "pairs": [
+    {
+      "label": "CheXOne \u2194 LLaVA-Rad",
+      "n": 8,
+      "jaccard_boost": 0.75,
+      "jaccard_suppress": 0.4125,
+      "cosine_boost": 0.9100264946433432,
+      "cosine_suppress": 0.25386243828585364
+    },
+    {
+      "label": "CheXOne \u2194 RadVLM",
+      "n": 8,
+      "jaccard_boost": 0.75,
+      "jaccard_suppress": 0.5791666666666666,
+      "cosine_boost": 0.9464489243319144,
+      "cosine_suppress": 0.45814498856197966
+    },
+    {
+      "label": "LLaVA-Rad \u2194 RadVLM",
+      "n": 8,
+      "jaccard_boost": 0.65,
+      "jaccard_suppress": 0.41666666666666663,
+      "cosine_boost": 0.9301183642741211,
+      "cosine_suppress": 0.5229160710141623
+    }
+  ],
+  "notes": "Aggregated across layers {8, 16, 20, 24} and over the top-100 features per direction. Jaccard \u2208 [0,1] measures discrete feature overlap; cosine \u2208 [-1,1] measures decoder-direction similarity. Boost features (quality-supporting) are functionally universal across models; suppress (harm-mitigating) features are more model-specific."
+}

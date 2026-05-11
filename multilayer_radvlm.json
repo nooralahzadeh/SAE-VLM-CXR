@@ -1,0 +1,250 @@
+[
+  {
+    "layer": 8,
+    "depth": "22%",
+    "n_screened": 200,
+    "n_suppress": 136,
+    "n_boost": 64,
+    "top_suppress": [
+      {
+        "idx": 10344,
+        "mag": 0.1129,
+        "qc": 0.00618
+      },
+      {
+        "idx": 18489,
+        "mag": 0.0658,
+        "qc": 0.00203
+      },
+      {
+        "idx": 23430,
+        "mag": 0.0635,
+        "qc": 0.00192
+      },
+      {
+        "idx": 25269,
+        "mag": 0.0631,
+        "qc": 0.00035
+      },
+      {
+        "idx": 13152,
+        "mag": 0.0623,
+        "qc": 0.00158
+      }
+    ],
+    "top_boost": [
+      {
+        "idx": 27536,
+        "mag": 0.0613,
+        "qc": -0.00269
+      },
+      {
+        "idx": 17074,
+        "mag": 0.0594,
+        "qc": -0.00336
+      },
+      {
+        "idx": 9339,
+        "mag": 0.0568,
+        "qc": -0.00217
+      },
+      {
+        "idx": 11526,
+        "mag": 0.0556,
+        "qc": -0.00191
+      },
+      {
+        "idx": 335,
+        "mag": 0.0542,
+        "qc": -0.00145
+      }
+    ],
+    "description": "Early-mid layer. Suppress-heavy: many hallucination-seeding defaults at this depth."
+  },
+  {
+    "layer": 16,
+    "depth": "44%",
+    "n_screened": 200,
+    "n_suppress": 47,
+    "n_boost": 153,
+    "top_suppress": [
+      {
+        "idx": 3366,
+        "mag": 0.1207,
+        "qc": -0.00698
+      },
+      {
+        "idx": 12951,
+        "mag": 0.0722,
+        "qc": -0.00274
+      },
+      {
+        "idx": 1400,
+        "mag": 0.0716,
+        "qc": -0.00233
+      },
+      {
+        "idx": 6594,
+        "mag": 0.0698,
+        "qc": -0.0042
+      },
+      {
+        "idx": 27654,
+        "mag": 0.066,
+        "qc": -0.00289
+      }
+    ],
+    "top_boost": [
+      {
+        "idx": 17476,
+        "mag": 0.0718,
+        "qc": 0.00135
+      },
+      {
+        "idx": 7062,
+        "mag": 0.0694,
+        "qc": 0.00212
+      },
+      {
+        "idx": 27757,
+        "mag": 0.0667,
+        "qc": 0.00073
+      },
+      {
+        "idx": 18977,
+        "mag": 0.0613,
+        "qc": 0.00212
+      },
+      {
+        "idx": 15083,
+        "mag": 0.0601,
+        "qc": 0.00189
+      }
+    ],
+    "description": "Core semantic layer. Boost-heavy: rich in accuracy-promoting clinical features."
+  },
+  {
+    "layer": 20,
+    "depth": "56%",
+    "n_screened": 200,
+    "n_suppress": 70,
+    "n_boost": 130,
+    "top_suppress": [
+      {
+        "idx": 684,
+        "mag": 0.1211,
+        "qc": -4e-05
+      },
+      {
+        "idx": 15490,
+        "mag": 0.0729,
+        "qc": -0.00252
+      },
+      {
+        "idx": 9202,
+        "mag": 0.0722,
+        "qc": -0.00075
+      },
+      {
+        "idx": 3008,
+        "mag": 0.0721,
+        "qc": -0.00225
+      },
+      {
+        "idx": 5458,
+        "mag": 0.0709,
+        "qc": -0.00086
+      }
+    ],
+    "top_boost": [
+      {
+        "idx": 30285,
+        "mag": 0.1083,
+        "qc": 0.00049
+      },
+      {
+        "idx": 31988,
+        "mag": 0.0764,
+        "qc": 0.00288
+      },
+      {
+        "idx": 21037,
+        "mag": 0.075,
+        "qc": 0.00122
+      },
+      {
+        "idx": 21969,
+        "mag": 0.0727,
+        "qc": 0.00128
+      },
+      {
+        "idx": 16851,
+        "mag": 0.0712,
+        "qc": 0.00095
+      }
+    ],
+    "description": "Transition layer. Balanced mix where factual content consolidates."
+  },
+  {
+    "layer": 24,
+    "depth": "67%",
+    "n_screened": 200,
+    "n_suppress": 127,
+    "n_boost": 73,
+    "top_suppress": [
+      {
+        "idx": 29266,
+        "mag": 0.0691,
+        "qc": -0.0024
+      },
+      {
+        "idx": 20576,
+        "mag": 0.0651,
+        "qc": -0.00115
+      },
+      {
+        "idx": 8999,
+        "mag": 0.0639,
+        "qc": -0.0011
+      },
+      {
+        "idx": 28675,
+        "mag": 0.0586,
+        "qc": -0.00092
+      },
+      {
+        "idx": 1638,
+        "mag": 0.058,
+        "qc": -0.00021
+      }
+    ],
+    "top_boost": [
+      {
+        "idx": 4433,
+        "mag": 0.1485,
+        "qc": 0.00245
+      },
+      {
+        "idx": 30148,
+        "mag": 0.0686,
+        "qc": 0.00104
+      },
+      {
+        "idx": 29090,
+        "mag": 0.0682,
+        "qc": 0.00173
+      },
+      {
+        "idx": 15866,
+        "mag": 0.068,
+        "qc": 0.00217
+      },
+      {
+        "idx": 10123,
+        "mag": 0.0677,
+        "qc": 0.00395
+      }
+    ],
+    "description": "Late integration layer. Suppress-heavy again: repetition and output-level errors."
+  }
+]

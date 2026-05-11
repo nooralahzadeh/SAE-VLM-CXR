@@ -1,0 +1,2746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAE Feature Explorer — RadVLM Layer 16</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #232733;
+    --border: #2e3340;
+    --text: #e4e6eb;
+    --muted: #8b8fa3;
+    --accent: #6c8cff;
+    --boost: #34d399;
+    --suppress: #f87171;
+    --boost-bg: rgba(52,211,153,0.08);
+    --suppress-bg: rgba(248,113,113,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .header {
+    padding: 24px 32px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .header h1 { font-size: 20px; font-weight: 600; }
+  .header .subtitle { color: var(--muted); font-size: 14px; }
+  .header .badge {
+    background: var(--surface2);
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .model-selector {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .model-selector label { font-weight: 600; }
+  .model-selector select {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 13px;
+    cursor: pointer;
+    outline: none;
+  }
+  .model-selector select:focus { border-color: var(--accent); }
+  .model-source-badge {
+    background: var(--surface2);
+    padding: 3px 8px;
+    border-radius: 10px;
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .model-source-badge.causal { background: rgba(52,211,153,0.15); color: var(--boost); }
+  .model-source-badge.v1 { background: rgba(245,158,11,0.15); color: #fbbf24; }
+
+  .layout { display: flex; height: calc(100vh - 73px - 45px); }
+
+  .sidebar {
+    width: 320px;
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+  .filter-bar {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 4px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: all 0.15s;
+  }
+  .filter-btn:hover { border-color: var(--accent); color: var(--text); }
+  .filter-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .feature-list { padding: 8px; }
+  .feature-card {
+    padding: 12px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-bottom: 4px;
+    transition: background 0.15s;
+    border: 1px solid transparent;
+  }
+  .feature-card:hover { background: var(--surface2); }
+  .feature-card.selected { background: var(--surface2); border-color: var(--accent); }
+  .feature-card .fc-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .feature-card .fc-id { font-weight: 600; font-size: 14px; font-family: 'JetBrains Mono', monospace; }
+  .feature-card .fc-role {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .fc-role.boost { background: var(--boost-bg); color: var(--boost); }
+  .fc-role.supp { background: var(--suppress-bg); color: var(--suppress); }
+  .feature-card .fc-meta { font-size: 12px; color: var(--muted); }
+  .feature-card .fc-delta { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+
+  .main-panel {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 32px;
+  }
+
+  .detail-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .detail-header .dh-id {
+    font-size: 32px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .detail-header .dh-role-badge {
+    font-size: 14px;
+    padding: 4px 14px;
+    border-radius: 14px;
+    font-weight: 600;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .stat-card .sc-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .stat-card .sc-value { font-size: 22px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+  .stat-card .sc-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .section-title {
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 12px;
+    margin-top: 24px;
+  }
+
+  .position-bar-container { margin-bottom: 24px; }
+  .position-bar {
+    height: 32px;
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .position-bar .pb-segment {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    transition: all 0.3s;
+  }
+  .pb-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .example-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 10px;
+  }
+  .example-card .ec-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+  .example-card .ec-study { color: var(--accent); font-family: 'JetBrains Mono', monospace; }
+  .example-card .ec-act { color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+  .example-card .ec-text {
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text);
+    font-family: 'Georgia', serif;
+    background: var(--surface2);
+    padding: 12px 14px;
+    border-radius: 6px;
+    border-left: 3px solid var(--accent);
+  }
+
+  .pattern-tag {
+    display: inline-block;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 16px;
+  }
+
+  .delta-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 24px;
+  }
+  .delta-cell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .delta-cell .dc-type { font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+  .delta-cell .dc-val { font-size: 18px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+  .delta-cell.primary { border-color: var(--accent); border-width: 2px; }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--muted);
+    text-align: center;
+    gap: 8px;
+  }
+  .empty-state .es-icon { font-size: 48px; opacity: 0.3; }
+  .empty-state p { font-size: 14px; }
+
+  /* Tab navigation */
+  .tab-bar {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    gap: 0;
+  }
+  .tab-btn {
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    padding: 12px 20px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.3px;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Overview panel */
+  .overview-section {
+    padding: 24px 32px;
+    overflow-y: auto;
+    height: calc(100vh - 73px - 45px);
+  }
+  .density-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    height: 200px;
+    margin-bottom: 8px;
+    padding: 0 4px;
+  }
+  .density-bar-wrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    justify-content: flex-end;
+  }
+  .density-bar {
+    width: 100%;
+    max-width: 56px;
+    border-radius: 4px 4px 0 0;
+    transition: all 0.3s;
+    cursor: pointer;
+    position: relative;
+  }
+  .density-bar:hover { opacity: 0.8; }
+  .density-bar-label {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    transform: rotate(-45deg);
+    white-space: nowrap;
+  }
+  .density-bar-value {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text);
+    margin-bottom: 4px;
+    text-align: center;
+  }
+
+  /* Heatmap */
+  .heatmap-container { margin-top: 32px; }
+  .heatmap-table {
+    border-collapse: collapse;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+  }
+  .heatmap-table th {
+    padding: 6px 4px;
+    color: var(--muted);
+    font-weight: 500;
+    font-size: 10px;
+    min-width: 44px;
+    text-align: center;
+  }
+  .heatmap-table td {
+    width: 44px;
+    height: 36px;
+    text-align: center;
+    border: 1px solid var(--surface);
+    border-radius: 3px;
+    font-weight: 600;
+    font-size: 10px;
+    cursor: default;
+  }
+  .heatmap-table .row-label {
+    text-align: right;
+    padding-right: 8px;
+    color: var(--muted);
+    font-weight: 500;
+    border: none;
+    width: auto;
+  }
+
+  .overview-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    align-items: start;
+  }
+  @media (max-width: 1200px) { .overview-grid { grid-template-columns: 1fr; } }
+
+  .overview-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+  }
+  .overview-card h3 {
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  .insight-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-top: 16px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .insight-box strong { color: var(--accent); }
+
+  /* Guide tab */
+  .guide-section {
+    padding: 32px 48px;
+    overflow-y: auto;
+    height: calc(100vh - 73px - 45px);
+    max-width: 900px;
+  }
+  .guide-section h2 {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .guide-section .guide-intro {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.7;
+    margin-bottom: 32px;
+  }
+  .guide-block {
+    margin-bottom: 28px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .guide-block-header {
+    padding: 16px 20px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+  }
+  .guide-block-header h3 {
+    font-size: 15px;
+    font-weight: 600;
+    flex: 1;
+  }
+  .guide-block-header .guide-tab-label {
+    font-size: 11px;
+    background: var(--accent);
+    color: #fff;
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-weight: 600;
+  }
+  .guide-block-body {
+    padding: 16px 20px;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--text);
+  }
+  .guide-block-body dt {
+    font-weight: 600;
+    color: var(--accent);
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  .guide-block-body dt:first-child { margin-top: 0; }
+  .guide-block-body dd {
+    margin-left: 0;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+  .guide-block-body code {
+    background: var(--surface2);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+  .guide-color-swatch {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    vertical-align: middle;
+    margin-right: 4px;
+  }
+
+  /* Steering examples */
+  .steer-section {
+    padding: 24px 32px;
+    overflow-y: auto;
+    height: calc(100vh - 73px - 45px);
+  }
+  .steer-filter-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .steer-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+  }
+  .steer-card-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .steer-card-study {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .steer-badge {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .steer-badge.improvement { background: var(--boost-bg); color: var(--boost); }
+  .steer-badge.no_change { background: var(--surface2); color: var(--muted); }
+  .steer-badge.regression { background: var(--suppress-bg); color: var(--suppress); }
+  .steer-scores {
+    margin-left: auto;
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+  }
+  .steer-scores .score-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .steer-scores .score-val { font-size: 18px; font-weight: 700; }
+  .steer-scores .score-arrow { color: var(--muted); font-size: 18px; }
+
+  .steer-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 1100px) { .steer-columns { grid-template-columns: 1fr; } }
+  .steer-col {
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .steer-col-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .steer-col-label .col-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .steer-col.gt { background: rgba(108,140,255,0.06); border: 1px solid rgba(108,140,255,0.15); }
+  .steer-col.gt .steer-col-label { color: var(--accent); }
+  .steer-col.baseline { background: rgba(248,113,113,0.04); border: 1px solid rgba(248,113,113,0.12); }
+  .steer-col.baseline .steer-col-label { color: var(--suppress); }
+  .steer-col.steered { background: rgba(52,211,153,0.04); border: 1px solid rgba(52,211,153,0.12); }
+  .steer-col.steered .steer-col-label { color: var(--boost); }
+  .steer-col-text {
+    font-size: 13px;
+    line-height: 1.8;
+    font-family: 'Georgia', serif;
+    color: var(--text);
+  }
+  .steer-diff-highlight {
+    background: rgba(52,211,153,0.15);
+    border-radius: 2px;
+    padding: 0 2px;
+  }
+  .steer-card-body {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 900px) { .steer-card-body { grid-template-columns: 1fr; } }
+  .steer-img-wrap {
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: #000;
+  }
+  .steer-img-wrap img {
+    width: 100%;
+    display: block;
+    opacity: 0.9;
+  }
+  .word-match { color: var(--text); }
+  .err-false-finding   { background: rgba(248,113,113,0.20); border-bottom: 2px solid #f87171; border-radius: 2px; padding: 0 2px; cursor: help; }
+  .err-missing-finding  { background: rgba(251,191,36,0.18);  border-bottom: 2px solid #f59e0b; border-radius: 2px; padding: 0 2px; cursor: help; }
+  .err-wrong-location   { background: rgba(168,85,247,0.15);  border-bottom: 2px solid #a855f7; border-radius: 2px; padding: 0 2px; cursor: help; }
+  .err-wrong-severity   { background: rgba(236,72,153,0.15);  border-bottom: 2px solid #ec4899; border-radius: 2px; padding: 0 2px; cursor: help; }
+  .err-false-comparison { background: rgba(99,102,241,0.15);   border-bottom: 2px solid #6366f1; border-radius: 2px; padding: 0 2px; cursor: help; }
+  .err-missing-comparison{ background: rgba(100,116,139,0.15); border-bottom: 2px solid #64748b; border-radius: 2px; padding: 0 2px; cursor: help; }
+  .err-matched          { background: rgba(52,211,153,0.15);  border-bottom: 2px solid #34d399; border-radius: 2px; padding: 0 2px; }
+  .err-insig             { background: rgba(148,163,184,0.10); border-bottom: 2px dashed #94a3b8; border-radius: 2px; padding: 0 2px; opacity: 0.75; cursor: help; }
+  .err-unk               { color: var(--text); opacity: 0.7; }
+  [class^="err-"]:hover { filter: brightness(1.2); }
+  .err-legend {
+    display: flex;
+    gap: 10px;
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+    padding: 6px 10px;
+    background: var(--card-bg);
+    border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+  .err-legend-item { display: flex; align-items: center; gap: 4px; }
+  .err-legend-swatch { width: 14px; height: 3px; border-radius: 1px; }
+  .green-breakdown {
+    display: grid;
+    grid-template-columns: auto repeat(6,1fr) auto;
+    gap: 0;
+    font-size: 10px;
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--card-bg);
+  }
+  .green-breakdown .gb-hdr {
+    padding: 3px 6px;
+    font-weight: 600;
+    color: var(--text);
+    background: rgba(255,255,255,0.03);
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+    white-space: nowrap;
+  }
+  .green-breakdown .gb-cell {
+    padding: 3px 6px;
+    text-align: center;
+    color: var(--muted);
+  }
+  .green-breakdown .gb-cell.has-err { color: var(--suppress); font-weight: 600; }
+  .green-breakdown .gb-cell.no-err { color: var(--muted); opacity: 0.4; }
+  .green-breakdown .gb-label {
+    padding: 3px 8px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    text-align: left;
+  }
+  .green-breakdown .gb-total {
+    padding: 3px 8px;
+    font-weight: 600;
+    text-align: center;
+    border-left: 1px solid var(--border);
+  }
+  .green-breakdown .gb-row-base { border-bottom: 1px solid var(--border); }
+  .gb-matched { color: var(--boost) !important; }
+
+  /* Mechanistic interpretation panels */
+  .mech-section {
+    margin-top: 28px;
+    margin-bottom: 12px;
+  }
+  .mech-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .mech-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .mech-panel-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .mech-panel-title .mech-icon {
+    font-size: 14px;
+    opacity: 0.7;
+  }
+  .hist-canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 140px;
+  }
+  .hist-canvas-wrap canvas {
+    width: 100%;
+    height: 100%;
+  }
+  .hist-stats {
+    display: flex;
+    gap: 16px;
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .hist-stats span strong {
+    color: var(--text);
+  }
+
+  /* Conditional firing rows */
+  .cond-row {
+    display: grid;
+    grid-template-columns: 32px 1fr 50px;
+    gap: 12px;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(46,51,64,0.6);
+  }
+  .cond-row:last-child { border-bottom: none; }
+  .cond-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 12px;
+  }
+  .cond-bars { display: flex; flex-direction: column; gap: 2px; }
+  .cond-bar-row {
+    display: grid;
+    grid-template-columns: 38px 1fr 42px;
+    gap: 6px;
+    align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .cond-bar-track {
+    background: rgba(46,51,64,0.6);
+    height: 8px;
+    border-radius: 2px;
+    overflow: hidden;
+    position: relative;
+  }
+  .cond-bar-track.signed {
+    background: rgba(46,51,64,0.6);
+  }
+  .cond-bar-fill {
+    height: 100%;
+    transition: width 0.3s ease;
+    position: absolute;
+    top: 0;
+  }
+  .cond-bar-val { text-align: right; color: var(--text); font-size: 10px; }
+  .cond-ratio {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 13px;
+    text-align: right;
+  }
+
+  /* Position histogram */
+  .pos-hist {
+    display: flex;
+    align-items: flex-end;
+    height: 80px;
+    gap: 2px;
+    padding: 0 4px;
+  }
+  .pos-bin {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+  }
+  .pos-bin-bar {
+    width: 100%;
+    background: linear-gradient(to top, rgba(108,140,255,0.3), rgba(108,140,255,0.85));
+    border-radius: 2px 2px 0 0;
+    min-height: 2px;
+  }
+  .pos-hist-axis {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 4px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  /* Per-token activation highlighting */
+  .tok-snippet {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.9;
+    padding: 8px 4px;
+    word-spacing: 1px;
+  }
+  .tok-snippet .tok {
+    padding: 2px 1px;
+    border-radius: 2px;
+    transition: background 0.2s;
+  }
+  .tok-snippet .tok:hover {
+    outline: 1px solid var(--accent);
+  }
+  .tok-max-mark {
+    display: inline-block;
+    margin-left: 6px;
+    font-size: 9px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: rgba(108,140,255,0.15);
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    vertical-align: middle;
+  }
+
+  .missing-from-output {
+    font-style: italic;
+    color: var(--muted);
+    background: rgba(251,191,36,0.08);
+    border-left: 3px solid #f59e0b;
+    padding: 2px 6px;
+    margin-top: 4px;
+    font-size: 11px;
+    border-radius: 0 4px 4px 0;
+  }
+
+  /* Multi-layer view */
+  .ml-section {
+    padding: 24px 32px;
+    overflow-y: auto;
+    height: calc(100vh - 73px - 45px);
+  }
+  .ml-intro {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.7;
+    margin-bottom: 24px;
+    max-width: 800px;
+  }
+  .ml-layer-row {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+    align-items: start;
+  }
+  .ml-layer-label {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 8px;
+    text-align: center;
+    position: sticky;
+    top: 0;
+  }
+  .ml-layer-label .ml-ll-num {
+    font-size: 24px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent);
+  }
+  .ml-layer-label .ml-ll-sub {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .ml-layer-content {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+  }
+  .ml-stats-row {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .ml-stat {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .ml-stat strong {
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+  }
+  .ml-feature-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .ml-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    cursor: default;
+  }
+  .ml-chip.boost { background: var(--boost-bg); color: var(--boost); }
+  .ml-chip.supp { background: var(--suppress-bg); color: var(--suppress); }
+  .ml-chip .ml-chip-mag {
+    font-weight: 400;
+    opacity: 0.7;
+    font-size: 10px;
+  }
+
+  .ml-river {
+    margin-top: 32px;
+    margin-bottom: 24px;
+  }
+  .ml-river-canvas {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    overflow-x: auto;
+  }
+  .ml-river-row {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-bottom: 8px;
+  }
+  .ml-river-label {
+    width: 64px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    text-align: right;
+    padding-right: 12px;
+    flex-shrink: 0;
+  }
+  .ml-river-bar {
+    flex: 1;
+    display: flex;
+    height: 28px;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .ml-river-seg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 600;
+    color: #fff;
+    min-width: 1px;
+  }
+  .ml-river-legend {
+    display: flex;
+    gap: 20px;
+    margin-top: 10px;
+    padding-left: 76px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .ml-river-legend-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>SAE Feature Explorer</h1>
+  <span class="subtitle" id="headerSubtitle">RadVLM &middot; Layer 16 &middot; 12 headline causal features</span>
+  <span class="badge">TopK D=32,768 k=64</span>
+  <div class="model-selector" style="display:none">
+    <label>Model:</label>
+    <select id="modelSelect">
+      <option value="radvlm">RadVLM (Qwen3-VL 8B) &middot; L16</option>
+    </select>
+    <span class="model-source-badge" id="modelSourceBadge"></span>
+  </div>
+</div>
+
+<div class="tab-bar">
+  <button class="tab-btn active" data-tab="features">Feature Inspector</button>
+  <button class="tab-btn" data-tab="multilayer">Multi-Layer View</button>
+  <button class="tab-btn" data-tab="overview">Overview &amp; Similarity</button>
+  <button class="tab-btn" data-tab="steering">Steering Examples</button>
+  <button class="tab-btn" data-tab="census">Cross-model Census</button>
+  <button class="tab-btn" data-tab="guide">Guide</button>
+</div>
+
+<div class="tab-content active" id="tab-features">
+  <div class="layout">
+    <div class="sidebar">
+      <div class="filter-bar">
+        <button class="filter-btn active" data-filter="all">All</button>
+        <button class="filter-btn" data-filter="boost">Boost</button>
+        <button class="filter-btn" data-filter="supp">Suppress</button>
+        <span style="width:1px;background:var(--border);margin:0 4px"></span>
+        <button class="filter-btn" data-filter="false_finding">FF</button>
+        <button class="filter-btn" data-filter="missing_finding">MF</button>
+        <button class="filter-btn" data-filter="wrong_location">WL</button>
+        <button class="filter-btn" data-filter="wrong_severity">WS</button>
+      </div>
+      <div class="feature-list" id="featureList"></div>
+    </div>
+    <div class="main-panel" id="mainPanel">
+      <div class="empty-state">
+        <div class="es-icon">&#9881;</div>
+        <p>Select a feature from the sidebar<br>to inspect its activation profile and contexts.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tab-content" id="tab-multilayer">
+  <div class="ml-section">
+    <h2 style="font-size:20px;font-weight:700;margin-bottom:4px">Multi-Layer Steering Overview</h2>
+    <p class="ml-intro">
+      Steering is applied simultaneously at layers <strong>{8, 16, 20, 24}</strong>, spanning the middle-to-late range
+      of RadVLM's 36-layer backbone. At each layer, a separate SAE (D=32,768, k=64) decomposes the residual stream,
+      and causal screening identifies which features to suppress or boost.
+      Below: the feature budget per layer, the top causally-impactful features, and a stacked composition view.
+    </p>
+
+    <div id="mlLayerCards"></div>
+
+    <div class="ml-river">
+      <div class="section-title">Feature budget composition</div>
+      <div class="ml-river-canvas">
+        <div id="mlRiverChart"></div>
+        <div class="ml-river-legend">
+          <span><span class="ml-river-legend-dot" style="background:var(--suppress)"></span>Suppress</span>
+          <span><span class="ml-river-legend-dot" style="background:var(--boost)"></span>Boost</span>
+          <span><span class="ml-river-legend-dot" style="background:var(--surface2)"></span>Unselected (of 200 screened)</span>
+        </div>
+      </div>
+      <div class="insight-box" style="margin-top:16px;max-width:800px">
+        <strong>Layers differ in the balance of boost vs suppress features.</strong>
+        Layer 8 is suppress-heavy (136 suppress, 64 boost) &mdash; early-mid representations carry many hallucination-promoting defaults.
+        Layer 16 flips: 153 boost vs 47 suppress &mdash; mid-layer features are rich with accuracy-improving directions.
+        Layers 20 and 24 return to mixed balance. This asymmetry is a key motivation for multi-layer steering: no single layer
+        captures both the features to silence and the features to amplify.
+      </div>
+    </div>
+
+    <div class="overview-card" style="max-width:800px;margin-top:24px">
+      <h3>Why multi-layer?</h3>
+      <div style="font-size:13px;line-height:1.8;color:var(--text)">
+        <p style="margin-bottom:12px">
+          Single-layer steering can only edit the residual stream at one depth. But hallucination-related computations
+          are distributed across layers:
+        </p>
+        <ul style="padding-left:20px;margin-bottom:12px;color:var(--muted)">
+          <li style="margin-bottom:6px"><strong style="color:var(--text)">Layer 8</strong> &mdash; Encodes low-level visual-token binding. Has the most suppress features (136), suggesting early hallucination seeds.</li>
+          <li style="margin-bottom:6px"><strong style="color:var(--text)">Layer 16</strong> &mdash; Rich in clinical semantics. Highest boost count (153): many accuracy-promoting directions live here.</li>
+          <li style="margin-bottom:6px"><strong style="color:var(--text)">Layer 20</strong> &mdash; Transition layer where factual content consolidates. Balanced mix (70 suppress, 130 boost).</li>
+          <li style="margin-bottom:6px"><strong style="color:var(--text)">Layer 24</strong> &mdash; Late feature integration before final layers. Suppress-heavy again (127 suppress, 73 boost).</li>
+        </ul>
+        <p>
+          The ablation study in the paper (&sect;5 Results) confirms: steering all four layers reduces errors more
+          than any single-layer or subset. The multi-layer approach addresses hallucination at multiple stages of the
+          model's computation, from early binding errors to late-stage repetition.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tab-content" id="tab-overview">
+  <div class="overview-section">
+    <div class="overview-grid">
+      <div class="overview-card">
+        <h3>Activation Density (firings per feature)</h3>
+        <div class="density-chart" id="densityChart"></div>
+        <div style="display:flex;justify-content:space-between;padding:0 4px">
+          <span style="font-size:10px;color:var(--muted)">Feature index</span>
+          <span style="font-size:10px;color:var(--muted)">height = log10(firings)</span>
+        </div>
+        <div class="insight-box">
+          <strong>Density spans 3 orders of magnitude.</strong>
+          Feature #1925 (incidental findings) fires on 167K tokens — almost every report.
+          Feature #20872 (osseous checklist) fires on only 440 tokens — highly selective.
+          Suppress features tend to be denser than boost features, consistent with the idea that hallucination-promoting circuits are broadly active defaults that need to be turned off.
+        </div>
+      </div>
+
+      <div class="overview-card">
+        <h3>Pairwise Cosine Similarity (decoder directions)</h3>
+        <div class="heatmap-container" id="heatmapContainer"></div>
+        <div class="insight-box">
+          <strong>All 12 features are nearly orthogonal</strong> (max |cos| = 0.11).
+          This confirms each feature captures an independent direction in the model's 4,096-dimensional residual stream.
+          Steering multiple features simultaneously is unlikely to cause interference because their decoder directions do not overlap.
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:32px">
+      <div class="overview-card" style="max-width:100%">
+        <h3>Feature summary table</h3>
+        <div style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;font-size:13px">
+            <thead>
+              <tr style="border-bottom:1px solid var(--border)">
+                <th style="text-align:left;padding:8px 12px;color:var(--muted);font-weight:600;font-size:11px">Feature</th>
+                <th style="text-align:center;padding:8px 12px;color:var(--muted);font-weight:600;font-size:11px">Role</th>
+                <th style="text-align:left;padding:8px 12px;color:var(--muted);font-weight:600;font-size:11px">Error type</th>
+                <th style="text-align:right;padding:8px 12px;color:var(--muted);font-weight:600;font-size:11px">Causal delta</th>
+                <th style="text-align:right;padding:8px 12px;color:var(--muted);font-weight:600;font-size:11px">Firings</th>
+                <th style="text-align:right;padding:8px 12px;color:var(--muted);font-weight:600;font-size:11px">Studies</th>
+                <th style="text-align:right;padding:8px 12px;color:var(--muted);font-weight:600;font-size:11px">Mean act.</th>
+                <th style="text-align:left;padding:8px 12px;color:var(--muted);font-weight:600;font-size:11px">Pattern</th>
+              </tr>
+            </thead>
+            <tbody id="summaryTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tab-content" id="tab-steering">
+  <div class="steer-section">
+    <h2 style="font-size:20px;font-weight:700;margin-bottom:4px">Steering Effect on Generated Reports</h2>
+    <p class="ml-intro">
+      Side-by-side comparison of ground truth, baseline (unsteered) generation, and steered generation
+      on test-set samples. Steering uses V3 causal features at layers {8, 16, 20, 24} with &alpha;=2.0 and top 50 features per layer.
+      GREEN score: 0 = no clinical errors, 1 = maximum errors.
+    </p>
+    <div class="steer-filter-bar">
+      <button class="filter-btn active" data-steer-filter="all">All</button>
+      <button class="filter-btn" data-steer-filter="improvement">Improvements</button>
+      <button class="filter-btn" data-steer-filter="no_change">No change</button>
+      <button class="filter-btn" data-steer-filter="regression">Regressions</button>
+      <span style="margin-left:auto;font-size:12px;color:var(--muted)" id="steerCount"></span>
+    </div>
+    <div id="steerExamples"></div>
+  </div>
+</div>
+
+<div class="tab-content" id="tab-census">
+  <div class="card">
+    <h3>Cross-model functional feature census</h3>
+    <p style="color:var(--muted);font-size:13px;margin-top:0">
+      For each model pair, we compute Jaccard overlap and mean cosine similarity of
+      decoder directions for top causally-implicated features. Universally functional
+      directions (e.g. "anatomic checklist", "negation chain") tend to recur across
+      models; model-specific harm-suppression features do not.
+    </p>
+    <div id="censusContent" style="margin-top:14px">
+      <div style="color:var(--muted);font-size:13px">Loading census data&hellip;</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>Cross-model alignment heatmap</h3>
+    <p style="color:var(--muted);font-size:13px;margin-top:0">
+      Decoder cosine similarity between this model's 12 dashboard features and the
+      RadVLM reference (only available when viewing CheXOne or LLaVA-Rad).
+    </p>
+    <div id="alignmentHeatmap" style="margin-top:14px">
+      <div style="color:var(--muted);font-size:13px">Switch to CheXOne or LLaVA-Rad to view alignment with RadVLM.</div>
+    </div>
+  </div>
+</div>
+
+<div class="tab-content" id="tab-guide">
+  <div class="guide-section">
+    <h2>How to read this dashboard</h2>
+    <p class="guide-intro">
+      This dashboard visualises 12 SAE features per model, discovered by Sparse Autoencoders (TopK, D=32,768, k=64) trained on residual-stream activations.
+      The currently displayed model is shown in the <strong>header</strong>; switch using the <strong>Model</strong> dropdown to compare RadVLM (Qwen3-VL 8B), CheXOne (Qwen2.5-VL 3B), or LLaVA-Rad (Vicuna 7B).
+      Each model has its own SAE, its own headline causal layer, and (where complete) its own per-feature mechanistic statistics.
+      The dashboard has six tabs: <strong>Feature Inspector</strong> (single-layer deep-dive), <strong>Multi-Layer View</strong> (cross-layer summary), <strong>Overview &amp; Similarity</strong> (density + geometry), <strong>Steering Examples</strong> (before/after comparisons), <strong>Cross-model Census</strong> (alignment between models), and this <strong>Guide</strong>.
+    </p>
+
+    <!-- Multi-model guide -->
+    <div class="guide-block">
+      <div class="guide-block-header">
+        <h3>Model selector and source badges</h3>
+        <span class="guide-tab-label">Header</span>
+      </div>
+      <div class="guide-block-body">
+        <dl>
+          <dt>Model dropdown</dt>
+          <dd>
+            <strong>RadVLM</strong> &mdash; primary model. All five tabs populated. 12 features at layer 16 from V3 causal screening (~3K validation samples).<br>
+            <strong>CheXOne</strong> &mdash; Qwen2.5-VL 3B GRPO-trained. 12 features at layer 24 from causal/V1 screening; multi-layer + steering examples disabled until causal screening completes for L8/L16/L20 (jobs 2087270-2087272).<br>
+            <strong>LLaVA-Rad</strong> &mdash; Vicuna 7B + CLIP. 12 features at layer 16 from V1 correlation (causal screening pending: jobs 2087280-2087281).
+          </dd>
+          <dt>Source badge (next to dropdown)</dt>
+          <dd>
+            <span class="model-source-badge causal">V3 causal</span> &mdash; features chosen by single-feature causal ablation against ~3K samples; this is the gold standard.
+            <span class="model-source-badge v1" style="margin-left:6px">V1 correlation</span> &mdash; features chosen by Pearson correlation between SAE activations and GREEN error counts; faster but less reliable; serves as a placeholder until causal screening completes.
+          </dd>
+        </dl>
+      </div>
+    </div>
+
+    <!-- Feature Inspector guide -->
+    <div class="guide-block">
+      <div class="guide-block-header">
+        <h3>Feature Inspector tab</h3>
+        <span class="guide-tab-label">Feature Inspector</span>
+      </div>
+      <div class="guide-block-body">
+        <dl>
+          <dt>Sidebar (left panel)</dt>
+          <dd>Lists all 12 features. Each card shows the feature index, its role, the primary error type abbreviation, the causal delta, and how many studies it activates in. Use the filter buttons at the top to narrow by role or error type. Click any card to inspect it.</dd>
+
+          <dt>Filter buttons</dt>
+          <dd>
+            <strong>Boost / Suppress</strong> &mdash; filter by the feature's role in steering.
+            <strong>FF / MF / WL / WS</strong> &mdash; filter by the primary GREEN error type the feature targets
+            (False Finding, Missing Finding, Wrong Location, Wrong Severity).
+          </dd>
+
+          <dt>Role badge &mdash; <span class="guide-color-swatch" style="background:#34d399"></span>Boost vs <span class="guide-color-swatch" style="background:#f87171"></span>Suppress</dt>
+          <dd>
+            <strong>Boost</strong> (green): Amplifying this feature's activation <em>reduces</em> clinical errors. The model generates more accurate reports when this direction is strengthened.<br>
+            <strong>Suppress</strong> (red): Zeroing out this feature's activation <em>reduces</em> errors. This direction promotes hallucinations, so we silence it.
+          </dd>
+
+          <dt>Causal delta (&Delta;)</dt>
+          <dd>
+            The headline number in the top-right of the detail view. It is the average change in error count per report
+            when this single feature is intervened on (boosted or suppressed) vs. the unsteered baseline, measured on 100 validation samples.
+            A <strong>positive &Delta;</strong> (green) means the intervention <em>removed</em> errors.
+            A <strong>negative &Delta;</strong> (red) for suppress features means the intervention <em>removed</em> errors by silencing a harmful direction.
+            Example: &Delta;=+0.30 means the model made 0.30 fewer errors per report on average when this feature was boosted.
+          </dd>
+
+          <dt>Stats cards</dt>
+          <dd>
+            <strong>Studies active</strong> &mdash; How many of the 9,951 validation studies triggered this feature at least once. High = broadly active; low = highly selective.<br>
+            <strong>Total firings</strong> &mdash; Total number of token positions where the feature activated above threshold (2.0). One study can produce many firings across its generated tokens.<br>
+            <strong>Mean activation</strong> &mdash; Average activation magnitude when the feature fires (above the 2.0 threshold). Higher values mean the feature fires more strongly.<br>
+            <strong>Median position</strong> &mdash; Where in the generated report the feature typically fires, expressed as a percentage from start (0%) to end (100%). Features near 0% fire during the opening; features near 100% fire at the end.
+          </dd>
+
+          <dt>Causal effect on all error types (4-cell grid)</dt>
+          <dd>
+            Shows what happens to each GREEN error type when this feature is <strong>removed</strong> (zeroed out) from the residual stream.
+            The sign convention comes directly from the causal screening: <code>delta = ablated_errors &minus; baseline_errors</code>.<br><br>
+            <span class="guide-color-swatch" style="background:#34d399"></span><strong>Green (+)</strong>: removing the feature <em>increased</em> this error type &rarr; the feature was <strong>preventing</strong> these errors.<br>
+            <span class="guide-color-swatch" style="background:#f87171"></span><strong>Red (&minus;)</strong>: removing the feature <em>decreased</em> this error type &rarr; the feature was <strong>causing</strong> these errors.<br><br>
+            The cell with a <span style="color:var(--accent)">blue border</span> is the feature's <em>primary</em> error type (the one it was selected for).
+            <strong>Why some suppress features show green cells:</strong> A feature can simultaneously cause one type of error
+            and prevent another. For example, feature #4240 causes wrong-location errors (WL=&minus;0.09, so we suppress it)
+            but also prevents false findings (FF=+0.20). This is a trade-off. In multi-feature steering, other boost features
+            (like #5872, which prevents FF by +0.28) compensate for these side effects. The combined effect across 50 features
+            per layer nets out positively on all error types.
+          </dd>
+
+          <dt>Report position distribution (bar)</dt>
+          <dd>
+            A horizontal bar showing the fraction of this feature's firings that occur in the early vs. late half of the report.
+            "Early" = first half of generated tokens; "Late" = second half.
+            Example: a feature with "87% late" fires almost exclusively toward the end of reports (often on repetition or closing statements).
+          </dd>
+
+          <dt>Top activating contexts</dt>
+          <dd>
+            The 3 token positions where this feature activated most strongly across the validation set.
+            Each card shows the MIMIC-CXR study ID, the activation magnitude, and a text snippet around the activating token.
+            These snippets help you form an intuitive hypothesis about what the feature detects (e.g., support-device language, negation chains, repetition loops).
+          </dd>
+
+          <dt>Per-token activation highlighting (in &ldquo;Top activating contexts&rdquo;)</dt>
+          <dd>
+            When per-token activation data is loaded, each token in the example snippet is shaded by its
+            <strong>SAE pre-activation</strong> (continuous projection onto the encoder direction, before TopK gating).
+            <span style="color:var(--suppress)">Red</span> = positive activation (feature direction aligned with this token's hidden state);
+            <span style="color:var(--accent)">blue</span> = negative (anti-aligned). Saturation encodes magnitude.
+            The most-activating tokens (often a noun phrase or anatomical term) appear most saturated.<br><br>
+            We use pre-activations rather than post-TopK latents because the text-only replay of a snippet rarely puts
+            a specific feature in the top-64 active features (which are dominated by image-conditioned context during
+            actual generation). Pre-activations preserve the alignment signal at every token.<br><br>
+            The <span style="color:var(--accent)">replay peak</span> badge reports the peak pre-activation observed
+            during this fresh forward pass. The <strong>orig. max</strong> in the header is the original post-TopK activation
+            captured during full image-conditioned generation; the two are on different scales and not directly comparable.
+          </dd>
+
+          <dt>Activation distribution (histogram)</dt>
+          <dd>
+            Shows the approximate distribution of activation magnitudes for this feature, conditional on firing
+            above the 2.0 threshold. The shape is fitted from observed statistics (mean activation, max activation,
+            number of firings) across the 9,951 validation samples using a log-normal model.<br><br>
+            The <span style="color:var(--accent)">blue dashed line</span> marks the mean activation.
+            <span style="color:var(--boost)">Green bars</span> = boost features;
+            <span style="color:var(--suppress)">red bars</span> = suppress features.<br><br>
+            <strong>Stats below the chart:</strong> mean activation (conditional on firing), maximum observed activation,
+            total number of firings (token positions), and number of distinct studies where the feature activated.
+            A high max relative to the mean suggests the feature fires very strongly on specific token patterns.
+          </dd>
+
+          <dt>Conditional activation &mdash; pre-activation strength by error type</dt>
+          <dd>
+            For each of the four GREEN error types (FF, MF, WL, WS), this panel shows the mean SAE pre-activation
+            (continuous projection onto the encoder direction, before TopK gating) computed on the mean-pooled hidden state
+            of each of the 3,000 training samples, split into two groups:<br>
+            <strong>w/ err</strong> &mdash; reports that contain at least one error of this type;<br>
+            <strong>no err</strong> &mdash; reports without any error of this type.<br><br>
+            We use pre-activations rather than post-TopK firing rates because mean-pooled samples rarely place a specific feature
+            in the top-64 active features, but the continuous projection still captures how strongly the feature direction aligns
+            with the sample's hidden state.<br><br>
+            The right column reports <strong>Cohen's d</strong>, the standardised effect size of the with-error vs no-error difference
+            (mean difference divided by overall standard deviation).
+            <span style="color:var(--suppress)">d &gt; +0.10 (red)</span> means the feature is more active on erroneous reports
+            &mdash; consistent with a hallucination-promoting role.
+            <span style="color:var(--boost)">d &lt; &minus;0.10 (green)</span> means depletion on errors &mdash; consistent
+            with a clean-output role. This is independent of the causal screening and provides a complementary check:
+            features whose conditional activation matches their assigned role have stronger interpretive support.
+          </dd>
+
+          <dt>Position distribution within report</dt>
+          <dd>
+            A 10-bin histogram showing where this feature tends to fire in the generated report, from the first token (0%)
+            to the last token (100%). Reconstructed from the median position (p50) and the early/late-half split
+            using a smoothed Gaussian fit.<br><br>
+            Features that fire near the start (e.g., "20872" at 17%) typically activate on opening anatomy mentions;
+            features that fire late (e.g., "15810" at 87%) often correspond to repetition loops or closing statements.
+          </dd>
+
+          <dt>Feature geometry &mdash; decoder cosine similarity</dt>
+          <dd>
+            For each feature, shows its 3 nearest and 3 most dissimilar neighbours among the 12 curated features.
+            Similarity is measured by cosine similarity between decoder weight vectors &mdash; the learned directions
+            in the 4,096-dimensional residual stream.<br><br>
+            Low cosine values (&lt;0.1) confirm that the features capture <em>independent</em> aspects of the model's computation.
+            This geometric independence is important: it means combining all 12 features for steering doesn't create
+            redundant or conflicting interventions. Each feature steers a genuinely different direction in residual space.
+          </dd>
+        </dl>
+      </div>
+    </div>
+
+    <!-- Multi-Layer View guide -->
+    <div class="guide-block">
+      <div class="guide-block-header">
+        <h3>Multi-Layer View tab</h3>
+        <span class="guide-tab-label">Multi-Layer</span>
+      </div>
+      <div class="guide-block-body">
+        <dl>
+          <dt>Layer cards</dt>
+          <dd>
+            One card per steered layer (8, 16, 20, 24). Each shows:<br>
+            <strong>Depth</strong> &mdash; Where in the 36-layer backbone this layer sits (e.g., layer 16 = 44% depth).<br>
+            <strong>Screened / suppress / boost counts</strong> &mdash; Of the 200 candidate features screened by causal ablation at this layer, how many were classified as suppress (promoting hallucinations) vs boost (improving accuracy).<br>
+            <strong>Top 5 chips</strong> &mdash; The 5 most impactful features for each role, ranked by causal magnitude. The number after <code>#</code> is the feature index in the SAE dictionary; the small number is the causal magnitude (how much the model's output changed when this feature was intervened on). Hover for exact quality-change values.
+          </dd>
+
+          <dt>Feature budget composition (stacked bar chart)</dt>
+          <dd>
+            A horizontal stacked bar for each layer showing the proportion of screened features classified as suppress (red) vs boost (green).
+            This visualises the key insight: layers have different suppress/boost ratios.
+            Layer 8 is suppress-heavy (early hallucination seeds), layer 16 is boost-heavy (clinical semantics), and layer 24 returns to suppress-heavy (output-level errors).
+          </dd>
+
+          <dt>Why multi-layer?</dt>
+          <dd>
+            A text explanation of why single-layer steering is insufficient and how the four chosen layers each contribute differently to hallucination mitigation.
+          </dd>
+        </dl>
+      </div>
+    </div>
+
+    <!-- Overview & Similarity guide -->
+    <div class="guide-block">
+      <div class="guide-block-header">
+        <h3>Overview &amp; Similarity tab</h3>
+        <span class="guide-tab-label">Overview</span>
+      </div>
+      <div class="guide-block-body">
+        <dl>
+          <dt>Activation density chart</dt>
+          <dd>
+            A bar chart of total firings for each feature, sorted from most to least active. Bar height uses a log10 scale
+            (otherwise the densest feature would dwarf all others). The number above each bar is the raw count.
+            <span class="guide-color-swatch" style="background:#34d399"></span>Green bars = boost features;
+            <span class="guide-color-swatch" style="background:#f87171"></span>red bars = suppress features.
+            Click any bar to jump to that feature in the inspector.
+          </dd>
+
+          <dt>Pairwise cosine similarity heatmap</dt>
+          <dd>
+            Each cell shows the cosine similarity between two features' SAE decoder columns (the directions in residual-stream space).
+            Diagonal cells are always 1.0 (a feature is identical to itself).
+            Off-diagonal values near 0 mean the two features point in unrelated directions &mdash; they capture independent aspects of the model's computation.
+            <span class="guide-color-swatch" style="background:rgba(52,211,153,0.5)"></span>Green = positive similarity;
+            <span class="guide-color-swatch" style="background:rgba(248,113,113,0.5)"></span>red = negative (anti-correlated).
+            Hover over any cell for the exact value.
+          </dd>
+
+          <dt>Feature summary table</dt>
+          <dd>
+            A compact reference table with all 12 features in one view: index, role, error type, causal delta, firings, studies, mean activation, and the hypothesised pattern.
+            Click any row to jump to that feature in the inspector tab.
+          </dd>
+        </dl>
+      </div>
+    </div>
+
+    <!-- Steering Examples guide -->
+    <div class="guide-block">
+      <div class="guide-block-header">
+        <h3>Steering Examples tab</h3>
+        <span class="guide-tab-label">Steering</span>
+      </div>
+      <div class="guide-block-body">
+        <dl>
+          <dt>What is shown</dt>
+          <dd>
+            Each card shows a <strong>chest X-ray image</strong> (MIMIC-CXR thumbnail) alongside three report texts:
+            the radiologist-written <strong>ground truth</strong> (reference),
+            the model's <strong>baseline</strong> (unsteered) generation, and the <strong>steered</strong> generation after SAE intervention.
+            Examples are drawn from the 3,314-sample held-out test set.
+          </dd>
+
+          <dt>GREEN error highlighting</dt>
+          <dd>
+            Each sentence in the baseline and steered reports is classified by comparing it to the ground truth (GT) reference.
+            Sentences are color-coded by the 6 GREEN error categories, matching the official GREEN taxonomy:<br><br>
+            <span class="guide-color-swatch" style="background:#34d399"></span><strong>Matched</strong> &mdash; sentence agrees with the ground truth (word overlap &gt;50%).<br>
+            <span class="guide-color-swatch" style="background:#f87171"></span><strong>FF &mdash; False Finding</strong> &mdash; sentence reports a finding <em>not present</em> in the ground truth (hallucination).<br>
+            <span class="guide-color-swatch" style="background:#f59e0b"></span><strong>MF &mdash; Missing Finding</strong> &mdash; a ground-truth finding is <em>absent</em> from the report. Shown as a &ldquo;\u26A0 Missing from report&rdquo; block below the text.<br>
+            <span class="guide-color-swatch" style="background:#a855f7"></span><strong>WL &mdash; Wrong Location</strong> &mdash; the finding matches the GT but specifies an incorrect anatomical location (e.g. &ldquo;right&rdquo; vs &ldquo;left&rdquo;).<br>
+            <span class="guide-color-swatch" style="background:#ec4899"></span><strong>WS &mdash; Wrong Severity</strong> &mdash; the finding matches the GT but uses a different severity descriptor (e.g. &ldquo;small&rdquo; vs &ldquo;large&rdquo;).<br>
+            <span class="guide-color-swatch" style="background:#6366f1"></span><strong>FC &mdash; False Comparison</strong> &mdash; the sentence mentions a temporal comparison (e.g. &ldquo;compared to prior&rdquo;) that is <em>not</em> in the ground truth.<br>
+            <span class="guide-color-swatch" style="background:#64748b"></span><strong>MC &mdash; Missing Comparison</strong> &mdash; the ground truth has a temporal comparison that is absent from the report.<br><br>
+            <span class="guide-color-swatch" style="background:#94a3b8"></span><strong>Insignificant</strong> &mdash; the GREEN model classified this as a <em>clinically insignificant</em> error (does not affect the GREEN score).<br><br>
+            <strong>How it works:</strong> Annotations are pre-computed from the GREEN model&rsquo;s raw output (StanfordAIMI/GREEN-radllama2-7b).
+            Each error description from the GREEN response is fuzzy-matched to the corresponding sentence in the report.
+            This is far more accurate than simple word-overlap heuristics, since it uses the GREEN model&rsquo;s actual clinical judgment.
+          </dd>
+
+          <dt>GREEN scores and delta</dt>
+          <dd>
+            Each example card shows the GREEN quality score for the baseline and steered output.
+            GREEN = matched_findings / (matched_findings + significant_errors), so <strong>higher = better</strong> (1.0 = perfect, 0.0 = worst).
+            The <strong>&Delta;</strong> column shows steered &minus; baseline: a positive value (green) means steering improved quality;
+            a negative value (red) means quality decreased.
+            The <strong>Matched</strong> column shows how many ground-truth findings were correctly reported (baseline &rarr; steered).
+            The <strong>Sig. errors</strong> column shows the total count of clinically significant errors.
+            All scores shown are <em>exact</em> GREEN model outputs (StanfordAIMI/GREEN-radllama2-7b), not heuristic approximations.
+          </dd>
+
+          <dt>Per-error-type breakdown</dt>
+          <dd>
+            The compact table below the scores shows the exact count of each GREEN error type for both baseline and steered outputs.
+            The 6 columns correspond to the GREEN taxonomy:<br>
+            <strong>FF</strong> &mdash; False Finding: hallucinated finding not in reference<br>
+            <strong>MF</strong> &mdash; Missing Finding: finding from reference omitted in report<br>
+            <strong>WL</strong> &mdash; Wrong Location: finding reported at incorrect anatomy<br>
+            <strong>WS</strong> &mdash; Wrong Severity: finding with incorrect severity descriptor<br>
+            <strong>FC</strong> &mdash; False Comparison: fabricated temporal comparison<br>
+            <strong>MC</strong> &mdash; Missing Comparison: omitted temporal comparison from reference<br>
+            Red counts indicate errors present; gray zeros indicate no errors of that type.
+            The &Sigma;sig column shows the total number of significant errors.
+          </dd>
+
+          <dt>Category badges</dt>
+          <dd>
+            <strong>Large improvement</strong> &mdash; GREEN increased by &gt;0.15.<br>
+            <strong>Moderate improvement</strong> &mdash; GREEN increased by 0.05&ndash;0.15.<br>
+            <strong>No change</strong> &mdash; GREEN stayed within &plusmn;0.05.<br>
+            <strong>Regression</strong> &mdash; GREEN decreased by &gt;0.05, meaning steering degraded quality. These are included for honesty &mdash; steering is not perfect.
+          </dd>
+
+          <dt>Filter buttons</dt>
+          <dd>Filter examples by category. "Improvements" combines large and moderate. Use "Regressions" to inspect failure cases.</dd>
+
+          <dt>How to read the columns</dt>
+          <dd>
+            Start by viewing the X-ray image, then read the ground truth. Compare the baseline and steered columns:
+            look for <span style="color:var(--suppress)">red strikethrough</span> sentences in the baseline (hallucinations)
+            that disappear in the steered version, and <span style="color:var(--boost)">green</span> sentences in the steered version
+            (findings recovered by steering). In regression cases, look for new <span style="color:var(--accent)">blue</span> sentences
+            that may represent hallucinations introduced by steering.
+          </dd>
+
+          <dt>Steering configuration</dt>
+          <dd>
+            All examples use: &alpha;=2.0 (steering strength), n=50 (top 50 features per layer),
+            layers {8, 16, 20, 24}, V3 causal features, combined mode (suppress harmful + boost beneficial).
+          </dd>
+        </dl>
+      </div>
+    </div>
+
+    <!-- Terminology guide -->
+    <div class="guide-block">
+      <div class="guide-block-header">
+        <h3>Key terminology</h3>
+      </div>
+      <div class="guide-block-body">
+        <dl>
+          <dt>SAE (Sparse Autoencoder)</dt>
+          <dd>A neural network that decomposes a dense hidden-state vector into a sparse set of features. Each feature is a learned direction in the model's residual stream. We use a TopK SAE with a dictionary of 32,768 features and sparsity k=64 (at most 64 features active per token).</dd>
+
+          <dt>Residual stream</dt>
+          <dd>The main information highway inside a transformer. At each layer, the model reads from and writes to this 4,096-dimensional vector. Our SAE decomposes this vector at layer 16.</dd>
+
+          <dt>Feature (SAE feature)</dt>
+          <dd>A single learned direction in the SAE dictionary. When a feature "fires" (activates above threshold), it means the model's hidden state has a strong component along that direction at that token position.</dd>
+
+          <dt>Causal ablation</dt>
+          <dd>The method used to identify these 12 features. For each candidate feature, we run the model twice: once normally, once with the feature intervened on (boosted or zeroed out). The difference in clinical error count is the causal delta.</dd>
+
+          <dt>GREEN error types</dt>
+          <dd>
+            Clinical errors scored by the GREEN evaluator (an LLM-based radiology judge). Four types:<br>
+            <strong>FF (False Finding)</strong> &mdash; The report describes something not present in the image.<br>
+            <strong>MF (Missing Finding)</strong> &mdash; The report omits something visible in the image.<br>
+            <strong>WL (Wrong Location)</strong> &mdash; A finding is described in the wrong anatomical location.<br>
+            <strong>WS (Wrong Severity)</strong> &mdash; A finding's severity is described incorrectly (e.g., "mild" vs. "moderate").
+          </dd>
+
+          <dt>Steering</dt>
+          <dd>At inference time, we hook the model at layers {8, 16, 20, 24}. At each hook, we encode the hidden state through the SAE, edit the sparse code (zero out suppress features, amplify boost features), decode back, and add the difference to the residual stream. This nudges the model's generation without any fine-tuning.</dd>
+        </dl>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="./preload.js"></script>
+<script>
+const ERROR_TYPE_LABELS = {
+  false_finding: "False Finding (FF)",
+  missing_finding: "Missing Finding (MF)",
+  wrong_location: "Wrong Location (WL)",
+  wrong_severity: "Wrong Severity (WS)"
+};
+
+// PER_TYPE_DELTA, PATTERNS, features, SIMILARITY are now per-model, loaded asynchronously.
+// Each model has its own JSON: dashboard_data_<model>.json (co-located in this folder).
+// MODEL_REGISTRY lists available models. Selected via the model selector in the header.
+const MODEL_REGISTRY = [
+  {id: "radvlm", label: "RadVLM (Qwen3-VL 8B)", layer: 16, primary: true},
+  {id: "chexone", label: "CheXOne (Qwen2.5-VL 3B)", layer: 8, primary: false},
+  {id: "llavarad", label: "LLaVA-Rad (Vicuna 7B)", layer: 20, primary: false}
+];
+
+let CURRENT_MODEL = "radvlm";
+let PER_TYPE_DELTA = {};
+let PATTERNS = {};
+let ML_DATA_CURRENT = [];
+let STEER_EXAMPLES_CURRENT = [];
+let STEER_IMAGES_CURRENT = {};
+let STEER_ANNOTS_CURRENT = null;
+
+/** Key for preload object: "./foo.json" -> "foo" */
+function dashboardJsonKey(relPath) {
+  return relPath.replace(/^\.\//, "").replace(/\.json$/i, "");
+}
+
+/** Required JSON: preload (file://) or fetch (http server). */
+function loadDashboardJson(relPath) {
+  const key = dashboardJsonKey(relPath);
+  const bag = window.__DASHBOARD_PRELOAD__;
+  if (bag && Object.prototype.hasOwnProperty.call(bag, key)) {
+    return Promise.resolve(bag[key]);
+  }
+  return fetch(relPath)
+    .then(r => {
+      if (!r.ok) throw new Error(relPath + " HTTP " + r.status);
+      return r.json();
+    })
+    .catch(err => {
+      if (bag && Object.prototype.hasOwnProperty.call(bag, key)) return bag[key];
+      throw err;
+    });
+}
+
+/** Optional JSON (explanations may be absent). */
+function loadDashboardJsonMaybe(relPath) {
+  const key = dashboardJsonKey(relPath);
+  const bag = window.__DASHBOARD_PRELOAD__;
+  if (bag && Object.prototype.hasOwnProperty.call(bag, key)) {
+    return Promise.resolve(bag[key]);
+  }
+  return fetch(relPath)
+    .then(r => (r.ok ? r.json() : null))
+    .catch(() => null)
+    .then(d => {
+      if (d != null) return d;
+      if (bag && Object.prototype.hasOwnProperty.call(bag, key)) return bag[key];
+      return null;
+    });
+}
+
+// `features` is now populated from dashboard_data_<model>.json on model load.
+let features = [];
+
+let activeFilter = 'all';
+let selectedIdx = null;
+
+function renderDeltaGrid(f) {
+  const deltas = PER_TYPE_DELTA[f.feature_idx] || {};
+  const types = [
+    {key: 'false_finding', label: 'FF'},
+    {key: 'missing_finding', label: 'MF'},
+    {key: 'wrong_location', label: 'WL'},
+    {key: 'wrong_severity', label: 'WS'}
+  ];
+  return types.map(t => {
+    const v = deltas[t.key] || 0;
+    const vStr = (v > 0 ? '+' : '') + v.toFixed(2);
+    const color = v > 0.01 ? 'var(--boost)' : v < -0.01 ? 'var(--suppress)' : 'var(--muted)';
+    const isPrimary = t.key === f.error_type ? ' primary' : '';
+    return `<div class="delta-cell${isPrimary}">
+      <div class="dc-type">${t.label}</div>
+      <div class="dc-val" style="color:${color}">${vStr}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderTradeoffNote(f) {
+  const deltas = PER_TYPE_DELTA[f.feature_idx] || {};
+  const etShort = {false_finding:'FF', missing_finding:'MF', wrong_location:'WL', wrong_severity:'WS'};
+
+  if (f.role === 'supp') {
+    const positive = Object.entries(deltas).filter(([k,v]) => v > 0.03 && k !== f.error_type);
+    if (positive.length > 0) {
+      const sideEffects = positive.map(([k,v]) => `${etShort[k]} +${v.toFixed(2)}`).join(', ');
+      return `<div class="insight-box" style="margin-top:0;margin-bottom:24px">
+        <strong>Trade-off:</strong> Suppressing this feature reduces <strong>${etShort[f.error_type]}</strong> errors (primary goal),
+        but increases ${sideEffects} (side effect). In multi-feature steering, other boost features
+        compensate for these side effects. The net composite score across all 50 features per layer improves.
+      </div>`;
+    }
+  } else {
+    const negative = Object.entries(deltas).filter(([k,v]) => v < -0.03 && k !== f.error_type);
+    if (negative.length > 0) {
+      const sideEffects = negative.map(([k,v]) => `${etShort[k]} ${v.toFixed(2)}`).join(', ');
+      return `<div class="insight-box" style="margin-top:0;margin-bottom:24px">
+        <strong>Trade-off:</strong> Boosting this feature reduces <strong>${etShort[f.error_type]}</strong> errors (primary goal),
+        but has a side effect on ${sideEffects}. In multi-feature steering, other features offset this.
+      </div>`;
+    }
+  }
+  return '';
+}
+
+function renderSidebar() {
+  const list = document.getElementById('featureList');
+  list.innerHTML = '';
+  const filtered = features.filter(f => {
+    if (activeFilter === 'all') return true;
+    if (activeFilter === 'boost' || activeFilter === 'supp') return f.role === activeFilter;
+    return f.error_type === activeFilter;
+  });
+  filtered.forEach(f => {
+    const card = document.createElement('div');
+    card.className = 'feature-card' + (selectedIdx === f.feature_idx ? ' selected' : '');
+    const etShort = {false_finding:'FF',missing_finding:'MF',wrong_location:'WL',wrong_severity:'WS'}[f.error_type];
+    const deltaStr = (f.headline_delta > 0 ? '+' : '') + f.headline_delta.toFixed(2);
+    card.innerHTML = `
+      <div class="fc-header">
+        <span class="fc-id">#${f.feature_idx}</span>
+        <span class="fc-role ${f.role}">${f.role === 'boost' ? 'Boost' : 'Suppress'}</span>
+      </div>
+      <div class="fc-meta">
+        ${etShort} &middot; <span class="fc-delta" style="color:${f.role==='boost'?'var(--boost)':'var(--suppress)'}">&Delta;=${deltaStr}</span>
+        &middot; ${f.n_unique_studies.toLocaleString()} studies
+      </div>
+    `;
+    card.onclick = () => selectFeature(f.feature_idx);
+    list.appendChild(card);
+  });
+}
+
+function selectFeature(idx) {
+  selectedIdx = idx;
+  renderSidebar();
+  renderDetail(features.find(f => f.feature_idx === idx));
+}
+
+// --- Mechanistic interpretation helpers ---
+
+// Populated from feature_explanations_<model>.json (loaded async on model switch).
+// See scripts/run_feature_explanations.sh.
+let FEATURE_EXPLANATIONS = {conditional_firing: {}, per_token: {}};
+
+function synthHistogram(f, nBins) {
+  nBins = nBins || 30;
+  const mu = f.mean_activation;
+  const maxAct = Math.max(...f.examples.map(e => e.activation));
+  const sigma = (maxAct - 2.0) / 3.5;
+  const lo = 2.0, hi = maxAct + sigma * 0.5;
+  const binW = (hi - lo) / nBins;
+  const counts = new Array(nBins).fill(0);
+  const edges = [];
+  for (let i = 0; i <= nBins; i++) edges.push(lo + i * binW);
+
+  const N = f.n_firings;
+  const logMu = Math.log(Math.max(mu, 2.1) - 2.0 + 0.5);
+  const logSigma = Math.max(0.3, Math.log(sigma + 1));
+  for (let i = 0; i < nBins; i++) {
+    const x = edges[i] + binW / 2;
+    const logX = Math.log(Math.max(x - 2.0, 0.01) + 0.5);
+    const density = Math.exp(-0.5 * Math.pow((logX - logMu) / logSigma, 2)) / (x * logSigma);
+    counts[i] = density;
+  }
+  const total = counts.reduce((a, b) => a + b, 0);
+  if (total > 0) {
+    for (let i = 0; i < nBins; i++) counts[i] = Math.round(counts[i] / total * N);
+  }
+  return {counts, edges};
+}
+
+function renderFeatureNeighbors(fidx) {
+  const idx = SIMILARITY.indices.indexOf(fidx);
+  if (idx < 0) return '';
+  const sims = SIMILARITY.indices.map((other, j) => ({idx: other, sim: SIMILARITY.matrix[idx][j]}))
+    .filter(s => s.idx !== fidx)
+    .sort((a, b) => b.sim - a.sim);
+  const nearest = sims.slice(0, 3);
+  const farthest = sims.slice(-3).reverse();
+  function simChip(s) {
+    const f = features.find(x => x.feature_idx === s.idx);
+    const roleColor = f && f.role === 'boost' ? 'var(--boost)' : 'var(--suppress)';
+    const simColor = s.sim > 0.03 ? 'var(--boost)' : s.sim < -0.03 ? 'var(--suppress)' : 'var(--muted)';
+    return `<div style="display:flex;align-items:center;gap:8px;padding:4px 0">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:${roleColor};min-width:50px">#${s.idx}</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:${simColor};min-width:45px">${s.sim > 0 ? '+' : ''}${s.sim.toFixed(3)}</span>
+      <span style="font-size:11px;color:var(--muted)">${PATTERNS[s.idx] || ''}</span>
+    </div>`;
+  }
+  return `<div class="mech-columns">
+    <div class="mech-panel">
+      <div class="mech-panel-title"><span class="mech-icon">&#x2248;</span> Most similar</div>
+      ${nearest.map(simChip).join('')}
+    </div>
+    <div class="mech-panel">
+      <div class="mech-panel-title"><span class="mech-icon">&#x2260;</span> Most dissimilar</div>
+      ${farthest.map(simChip).join('')}
+    </div>
+  </div>`;
+}
+
+function renderConditionalFiring(fidx) {
+  const cf = ((FEATURE_EXPLANATIONS || {}).conditional_firing || {})[String(fidx)];
+  if (!cf) {
+    const isOtherModel = CURRENT_MODEL && CURRENT_MODEL !== 'radvlm';
+    const hint = isOtherModel
+      ? 'Conditional activation data for this model is not bundled yet. Regenerate feature_explanations for the selected model to enable this panel.'
+      : 'Conditional activation data not yet available. Run scripts/run_feature_explanations.sh to populate.';
+    return `<div style="color:var(--muted);font-size:12px;padding:8px">${hint}</div>`;
+  }
+  const types = [
+    {key: 'false_finding', label: 'FF', color: '#f87171'},
+    {key: 'missing_finding', label: 'MF', color: '#f59e0b'},
+    {key: 'wrong_location', label: 'WL', color: '#a855f7'},
+    {key: 'wrong_severity', label: 'WS', color: '#ec4899'}
+  ];
+  const allMeans = types.flatMap(t => [cf.per_error_type[t.key].mean_with_error, cf.per_error_type[t.key].mean_without_error]);
+  const minM = Math.min(...allMeans, 0);
+  const maxM = Math.max(...allMeans, 0.01);
+  const span = Math.max(maxM - minM, 0.01);
+  const zeroPct = ((0 - minM) / span) * 100;
+  function barLeft(v) {
+    if (v >= 0) return zeroPct;
+    return ((v - minM) / span) * 100;
+  }
+  function barWidth(v) {
+    return (Math.abs(v) / span) * 100;
+  }
+  let rows = types.map(t => {
+    const d = cf.per_error_type[t.key];
+    const withErr = d.mean_with_error;
+    const noErr = d.mean_without_error;
+    const cohensD = d.cohens_d;
+    const enriched = cohensD > 0.10;
+    const depleted = cohensD < -0.10;
+    const dColor = enriched ? 'var(--suppress)' : depleted ? 'var(--boost)' : 'var(--muted)';
+    const dStr = (cohensD >= 0 ? '+' : '') + cohensD.toFixed(2);
+    return `<div class="cond-row">
+      <div class="cond-label" style="color:${t.color}">${t.label}</div>
+      <div class="cond-bars">
+        <div class="cond-bar-row">
+          <span class="cond-bar-label">w/ err</span>
+          <div class="cond-bar-track signed"><div class="cond-bar-fill" style="left:${barLeft(withErr).toFixed(1)}%;width:${barWidth(withErr).toFixed(1)}%;background:${t.color}"></div></div>
+          <span class="cond-bar-val">${withErr.toFixed(3)}</span>
+        </div>
+        <div class="cond-bar-row">
+          <span class="cond-bar-label">no err</span>
+          <div class="cond-bar-track signed"><div class="cond-bar-fill" style="left:${barLeft(noErr).toFixed(1)}%;width:${barWidth(noErr).toFixed(1)}%;background:rgba(139,143,163,0.5)"></div></div>
+          <span class="cond-bar-val">${noErr.toFixed(3)}</span>
+        </div>
+      </div>
+      <div class="cond-ratio" style="color:${dColor}" title="Cohen's d (standardised effect size)">d=${dStr}</div>
+    </div>`;
+  }).join('');
+  const totalN = (cf.per_error_type.false_finding.n_with_error + cf.per_error_type.false_finding.n_without_error);
+  return `<div class="mech-panel">
+    <div style="font-size:11px;color:var(--muted);margin-bottom:8px">Mean SAE pre-activation strength on ${totalN.toLocaleString()} validation samples (overall mean = <strong style="color:var(--text)">${cf.overall_mean_preact.toFixed(3)}</strong>, &sigma; = <strong style="color:var(--text)">${cf.overall_std_preact.toFixed(3)}</strong>). Right column = Cohen's d, standardised effect size of the with-error vs no-error difference.</div>
+    ${rows}
+  </div>`;
+}
+
+function renderPositionHistogram(f) {
+  const p50 = f.p50_pos_norm;
+  const fracLate = f.frac_late_decode;
+  const nBins = 10;
+  const bins = new Array(nBins).fill(0);
+  const sigma = 0.2;
+  let total = 0;
+  for (let i = 0; i < nBins; i++) {
+    const x = (i + 0.5) / nBins;
+    const w = Math.exp(-0.5 * Math.pow((x - p50) / sigma, 2));
+    bins[i] = w;
+    total += w;
+  }
+  const earlySum = bins.slice(0, nBins/2).reduce((a, b) => a + b, 0) / total;
+  const lateSum = bins.slice(nBins/2).reduce((a, b) => a + b, 0) / total;
+  const earlyTarget = 1 - fracLate;
+  const lateTarget = fracLate;
+  const earlyScale = earlySum > 0 ? earlyTarget / earlySum : 1;
+  const lateScale = lateSum > 0 ? lateTarget / lateSum : 1;
+  for (let i = 0; i < nBins; i++) {
+    bins[i] = (i < nBins/2 ? bins[i] * earlyScale : bins[i] * lateScale) / total;
+  }
+  const norm = bins.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < nBins; i++) bins[i] = bins[i] / norm;
+
+  const maxVal = Math.max(...bins);
+  let html = '<div class="mech-panel"><div class="pos-hist">';
+  for (let i = 0; i < nBins; i++) {
+    const h = (bins[i] / maxVal) * 100;
+    const pct = (bins[i] * 100).toFixed(1);
+    html += `<div class="pos-bin"><div class="pos-bin-bar" style="height:${h}%" title="${i*10}-${(i+1)*10}%: ~${pct}% of firings"></div></div>`;
+  }
+  html += '</div>';
+  html += '<div class="pos-hist-axis">';
+  for (let i = 0; i <= 5; i++) html += `<span>${i*20}%</span>`;
+  html += '</div>';
+  html += `<div style="font-size:10px;color:var(--muted);text-align:center;margin-top:4px">first token \u2192 last token  \u00b7  median = ${(p50*100).toFixed(0)}%</div>`;
+  html += '</div>';
+  return html;
+}
+
+function renderMechanistic(f) {
+  let html = '<div class="mech-section">';
+
+  html += '<div class="section-title">Activation distribution</div>';
+  html += '<div style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.6">Approximate distribution of activation magnitudes when this feature fires (activation &gt; 2.0 threshold). Fitted from observed statistics across 9,951 validation samples.</div>';
+  html += '<div class="mech-panel">';
+  html += `<div class="hist-canvas-wrap"><canvas id="histCanvas_${f.feature_idx}"></canvas></div>`;
+  html += '<div class="hist-stats">';
+  html += `<span>mean: <strong>${f.mean_activation.toFixed(2)}</strong></span>`;
+  const exActs = f.examples.map(e => e.activation).filter(a => typeof a === 'number');
+  const maxAct = exActs.length > 0 ? Math.max(...exActs) : f.mean_activation;
+  html += `<span>max: <strong>${maxAct.toFixed(2)}</strong></span>`;
+  html += `<span>firings: <strong>${f.n_firings.toLocaleString()}</strong></span>`;
+  html += `<span>studies: <strong>${f.n_unique_studies.toLocaleString()}</strong></span>`;
+  html += '</div></div>';
+
+  html += '<div class="section-title" style="margin-top:24px">Conditional activation &mdash; pre-activation strength by error type</div>';
+  html += '<div style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.6">For each error category, the mean pre-activation projection (continuous, before TopK gating) on reports that contain the error vs reports that do not. <span style="color:var(--suppress)">Red d</span> = feature is more active on erroneous reports (consistent with a hallucination-promoting role); <span style="color:var(--boost)">green d</span> = depleted on errors (clean-output role).</div>';
+  html += renderConditionalFiring(f.feature_idx);
+
+  html += '<div class="section-title" style="margin-top:24px">Position distribution within report</div>';
+  html += '<div style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.6">Where in the generated report this feature tends to fire, fitted from the median position (p50) and early/late split.</div>';
+  html += renderPositionHistogram(f);
+
+  html += '<div class="section-title" style="margin-top:24px">Feature geometry &mdash; decoder cosine similarity</div>';
+  html += '<div style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.6">Nearest and farthest neighbours among the 12 curated features, measured by cosine similarity between decoder weight vectors in the 4,096-dimensional residual stream.</div>';
+  html += renderFeatureNeighbors(f.feature_idx);
+
+  html += '</div>';
+  return html;
+}
+
+function drawHistogram(fidx) {
+  const f = features.find(x => x.feature_idx === fidx);
+  if (!f) return;
+  const hist = synthHistogram(f);
+  const canvas = document.getElementById(`histCanvas_${fidx}`);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+  const W = rect.width, H = rect.height;
+  const pad = {top: 8, right: 12, bottom: 28, left: 44};
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+
+  const counts = hist.counts;
+  const edges = hist.edges;
+  const maxCount = Math.max(...counts, 1);
+  const nBins = counts.length;
+
+  ctx.fillStyle = '#1a1d27';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = 'rgba(46,51,64,0.8)';
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.top + plotH * (1 - i / 4);
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + plotW, y); ctx.stroke();
+    ctx.fillStyle = '#8b8fa3';
+    ctx.font = '10px JetBrains Mono, monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(Math.round(maxCount * i / 4).toLocaleString(), pad.left - 4, y + 3);
+  }
+
+  const roleColor = f.role === 'boost' ? ['rgba(52,211,153,0.85)', 'rgba(52,211,153,0.3)']
+                                        : ['rgba(248,113,113,0.85)', 'rgba(248,113,113,0.3)'];
+  const barW = plotW / nBins;
+  for (let i = 0; i < nBins; i++) {
+    const h = (counts[i] / maxCount) * plotH;
+    const x = pad.left + i * barW;
+    const y = pad.top + plotH - h;
+    const grad = ctx.createLinearGradient(x, y, x, pad.top + plotH);
+    grad.addColorStop(0, roleColor[0]);
+    grad.addColorStop(1, roleColor[1]);
+    ctx.fillStyle = grad;
+    ctx.fillRect(x + 0.5, y, barW - 1, h);
+  }
+
+  const meanX = pad.left + ((f.mean_activation - edges[0]) / (edges[edges.length-1] - edges[0])) * plotW;
+  ctx.strokeStyle = 'rgba(108,140,255,0.9)';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.moveTo(meanX, pad.top); ctx.lineTo(meanX, pad.top + plotH); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(108,140,255,0.9)';
+  ctx.font = '9px JetBrains Mono, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('mean', meanX, pad.top - 1);
+
+  ctx.fillStyle = '#8b8fa3';
+  ctx.font = '10px JetBrains Mono, monospace';
+  ctx.textAlign = 'center';
+  const nLabels = Math.min(6, nBins);
+  for (let i = 0; i <= nLabels; i++) {
+    const edgeIdx = Math.round(i * nBins / nLabels);
+    const safeIdx = Math.min(edgeIdx, edges.length - 1);
+    const x = pad.left + edgeIdx * barW;
+    ctx.fillText(edges[safeIdx].toFixed(1), x, pad.top + plotH + 16);
+  }
+}
+
+function renderDetail(f) {
+  const panel = document.getElementById('mainPanel');
+  const roleColor = f.role === 'boost' ? 'var(--boost)' : 'var(--suppress)';
+  const roleLabel = f.role === 'boost' ? 'Boost' : 'Suppress';
+  const deltaStr = (f.headline_delta > 0 ? '+' : '') + f.headline_delta.toFixed(2);
+  const etLabel = ERROR_TYPE_LABELS[f.error_type];
+  const pattern = PATTERNS[f.feature_idx] || 'Unknown';
+
+  const earlyPct = Math.round((1 - f.frac_late_decode) * 100);
+  const latePct = Math.round(f.frac_late_decode * 100);
+
+  const ptByFidx = ((FEATURE_EXPLANATIONS || {}).per_token || {})[String(f.feature_idx)] || [];
+  const hasPerToken = ptByFidx.some(p => p.tokens && p.tokens.length > 0);
+  const perTokenNotice = (CURRENT_MODEL !== 'radvlm' && !hasPerToken)
+    ? `<div style="margin-top:8px;padding:10px 12px;border:1px solid var(--border);background:var(--panel-2);border-radius:8px;font-size:12px;color:var(--muted);line-height:1.5">
+        Per-token records exist for ${CURRENT_MODEL.toUpperCase()} in the final per-token experiment artifacts, but this dashboard panel remains disabled until
+        <code>feature_explanations_${CURRENT_MODEL}.json</code> is regenerated from the final
+        <code>*_v2_pertoken</code> suite.
+      </div>`
+    : '';
+  let examplesHtml = f.examples.map((ex, i) => {
+    const pt = ptByFidx.find(p => p.study_id === ex.study_id && p.tokens && p.tokens.length > 0);
+    let body;
+    if (pt) {
+      const acts = pt.activations;
+      const skipBoundary = 2;
+      const stable = acts.slice(skipBoundary);
+      const sortedAbs = stable.map(a => Math.abs(a)).sort((a, b) => b - a);
+      const p95 = sortedAbs[Math.floor(sortedAbs.length * 0.05)] || sortedAbs[0] || 0.001;
+      const norm = Math.max(p95, 0.5);
+      let displayPeak = 0;
+      body = '<div class="tok-snippet">' + pt.tokens.map((tok, ti) => {
+        const a = acts[ti] || 0;
+        const isBoundary = ti < skipBoundary;
+        const clipped = isBoundary ? 0 : Math.max(-1, Math.min(1, a / norm));
+        if (!isBoundary) displayPeak = Math.max(displayPeak, Math.abs(a));
+        const alpha = Math.min(0.85, Math.abs(clipped) * 0.85);
+        const bg = clipped >= 0
+          ? `rgba(248,113,113,${alpha.toFixed(3)})`
+          : `rgba(108,140,255,${alpha.toFixed(3)})`;
+        const safeTok = tok.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const display = safeTok.replace(/ /g, '\u00a0');
+        const titleSuffix = isBoundary ? ' (boundary token, not coloured)' : '';
+        return `<span class="tok" style="background:${bg}" title="pre-act=${a.toFixed(2)}${titleSuffix}">${display}</span>`;
+      }).join('') + '</div>';
+      pt._displayPeak = displayPeak;
+    } else {
+      body = `<div class="ec-text">${ex.snippet}</div>`;
+    }
+    const peakLabel = pt && pt._displayPeak ? pt._displayPeak.toFixed(2) : '';
+    const studyLabel = ex.study_id || ('example ' + (i + 1));
+    const actLabel = typeof ex.activation === 'number' ? ex.activation.toFixed(2) : '—';
+    return `
+    <div class="example-card">
+      <div class="ec-header">
+        <span class="ec-study">${studyLabel}</span>
+        <span class="ec-act">orig. max = ${actLabel}${pt ? `<span class="tok-max-mark">replay peak ${peakLabel}</span>` : ''}</span>
+      </div>
+      ${body}
+    </div>`;
+  }).join('');
+
+  panel.innerHTML = `
+    <div class="detail-header">
+      <div>
+        <div class="dh-id">#${f.feature_idx}</div>
+        <div style="margin-top:6px">
+          <span class="dh-role-badge" style="background:${f.role==='boost'?'var(--boost-bg)':'var(--suppress-bg)'};color:${roleColor}">${roleLabel}</span>
+          <span style="color:var(--muted);margin-left:12px;font-size:14px">${etLabel}</span>
+        </div>
+      </div>
+      <div style="margin-left:auto;text-align:right">
+        <div style="font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;color:${roleColor}">${deltaStr}</div>
+        <div style="font-size:12px;color:var(--muted)">causal &Delta; (errors/report)</div>
+      </div>
+    </div>
+
+    <div class="pattern-tag">${pattern}</div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="sc-label">Studies active</div>
+        <div class="sc-value">${f.n_unique_studies.toLocaleString()}</div>
+        <div class="sc-sub">out of 9,951 validation</div>
+      </div>
+      <div class="stat-card">
+        <div class="sc-label">Total firings</div>
+        <div class="sc-value">${f.n_firings.toLocaleString()}</div>
+        <div class="sc-sub">token positions</div>
+      </div>
+      <div class="stat-card">
+        <div class="sc-label">Mean activation</div>
+        <div class="sc-value">${f.mean_activation.toFixed(2)}</div>
+        <div class="sc-sub">when active (&gt;2.0)</div>
+      </div>
+      <div class="stat-card">
+        <div class="sc-label">Median position</div>
+        <div class="sc-value">${(f.p50_pos_norm * 100).toFixed(0)}%</div>
+        <div class="sc-sub">through the report</div>
+      </div>
+    </div>
+
+    <div class="section-title">Causal effect on all error types</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.6">
+      Each cell shows what happens when this feature is <strong style="color:var(--text)">removed</strong> (zeroed out) from the residual stream.
+      <span style="color:var(--boost)">Green (+)</span> = removing the feature <em>increased</em> this error type (feature was preventing it).
+      <span style="color:var(--suppress)">Red (&minus;)</span> = removing the feature <em>decreased</em> this error type (feature was causing it).
+      The <span style="color:var(--accent)">blue-bordered</span> cell is the primary error type that determined the feature's role.
+    </div>
+    <div class="delta-grid">
+      ${renderDeltaGrid(f)}
+    </div>
+    ${renderTradeoffNote(f)}
+
+    ${renderMechanistic(f)}
+
+    <div class="section-title">Report position distribution</div>
+    <div class="position-bar-container">
+      <div class="position-bar">
+        <div class="pb-segment" style="width:${earlyPct}%;background:rgba(108,140,255,0.25);color:var(--accent)">${earlyPct}% early</div>
+        <div class="pb-segment" style="width:${latePct}%;background:rgba(108,140,255,0.6);color:#fff">${latePct}% late</div>
+      </div>
+      <div class="pb-labels">
+        <span>First token</span>
+        <span>p50 = ${(f.p50_pos_norm*100).toFixed(0)}%</span>
+        <span>Last token</span>
+      </div>
+    </div>
+
+    <div class="section-title">Top activating contexts</div>
+    ${perTokenNotice}
+    ${examplesHtml}
+  `;
+
+  requestAnimationFrame(() => drawHistogram(f.feature_idx));
+}
+
+// Per-model similarity matrix (12 features). Loaded from dashboard_data_<model>.json.
+let SIMILARITY = {indices: [], matrix: []};
+
+function simColor(v) {
+  if (v > 0.99) return 'var(--accent)';
+  const abs = Math.abs(v);
+  const alpha = Math.min(abs * 6, 0.9);
+  if (v > 0) return `rgba(52,211,153,${alpha})`;
+  return `rgba(248,113,113,${alpha})`;
+}
+
+function renderHeatmap() {
+  const container = document.getElementById('heatmapContainer');
+  const n = SIMILARITY.indices.length;
+  let html = '<table class="heatmap-table"><thead><tr><th></th>';
+  SIMILARITY.indices.forEach(idx => { html += `<th>${idx}</th>`; });
+  html += '</tr></thead><tbody>';
+  for (let i = 0; i < n; i++) {
+    html += `<tr><td class="row-label">${SIMILARITY.indices[i]}</td>`;
+    for (let j = 0; j < n; j++) {
+      const v = SIMILARITY.matrix[i][j];
+      const bg = simColor(v);
+      const display = i === j ? '1.0' : v.toFixed(2);
+      const textColor = (i === j || Math.abs(v) > 0.06) ? '#fff' : 'var(--muted)';
+      html += `<td style="background:${bg};color:${textColor}" title="cos(#${SIMILARITY.indices[i]}, #${SIMILARITY.indices[j]}) = ${v.toFixed(4)}">${display}</td>`;
+    }
+    html += '</tr>';
+  }
+  html += '</tbody></table>';
+  container.innerHTML = html;
+}
+
+function renderDensityChart() {
+  const chart = document.getElementById('densityChart');
+  const maxLog = Math.log10(Math.max(...features.map(f => f.n_firings)));
+  const sorted = [...features].sort((a, b) => b.n_firings - a.n_firings);
+
+  chart.innerHTML = sorted.map(f => {
+    const logVal = Math.log10(f.n_firings);
+    const pct = (logVal / maxLog) * 100;
+    const color = f.role === 'boost' ? 'var(--boost)' : 'var(--suppress)';
+    return `
+      <div class="density-bar-wrapper" onclick="switchToFeature(${f.feature_idx})">
+        <div class="density-bar-value">${f.n_firings >= 1000 ? (f.n_firings/1000).toFixed(0)+'K' : f.n_firings}</div>
+        <div class="density-bar" style="height:${pct}%;background:${color}" title="#${f.feature_idx}: ${f.n_firings.toLocaleString()} firings"></div>
+        <div class="density-bar-label">#${f.feature_idx}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderSummaryTable() {
+  const tbody = document.getElementById('summaryTableBody');
+  const etShortMap = {false_finding:'FF', missing_finding:'MF', wrong_location:'WL', wrong_severity:'WS'};
+  tbody.innerHTML = features.map(f => {
+    const roleColor = f.role === 'boost' ? 'var(--boost)' : 'var(--suppress)';
+    const deltaStr = (f.headline_delta > 0 ? '+' : '') + f.headline_delta.toFixed(2);
+    return `
+      <tr style="border-bottom:1px solid var(--border);cursor:pointer" onclick="switchToFeature(${f.feature_idx})">
+        <td style="padding:8px 12px;font-family:'JetBrains Mono',monospace;font-weight:600">#${f.feature_idx}</td>
+        <td style="padding:8px 12px;text-align:center;color:${roleColor};font-weight:600;font-size:11px;text-transform:uppercase">${f.role === 'boost' ? 'Boost' : 'Suppress'}</td>
+        <td style="padding:8px 12px">${etShortMap[f.error_type]}</td>
+        <td style="padding:8px 12px;text-align:right;font-family:'JetBrains Mono',monospace;color:${roleColor};font-weight:600">${deltaStr}</td>
+        <td style="padding:8px 12px;text-align:right;font-family:'JetBrains Mono',monospace">${f.n_firings.toLocaleString()}</td>
+        <td style="padding:8px 12px;text-align:right;font-family:'JetBrains Mono',monospace">${f.n_unique_studies.toLocaleString()}</td>
+        <td style="padding:8px 12px;text-align:right;font-family:'JetBrains Mono',monospace">${f.mean_activation.toFixed(2)}</td>
+        <td style="padding:8px 12px;font-size:12px;color:var(--muted)">${PATTERNS[f.feature_idx] || ''}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function switchToFeature(idx) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.querySelector('[data-tab="features"]').classList.add('active');
+  document.getElementById('tab-features').classList.add('active');
+  selectFeature(idx);
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeFilter = btn.dataset.filter;
+    renderSidebar();
+  });
+});
+
+const ML_DATA = [
+  {
+    layer: 8, depth: "22%", n_screened: 200,
+    n_suppress: 136, n_boost: 64,
+    top_suppress: [
+      {idx: 10344, mag: 0.1129, qc: 0.00618},
+      {idx: 18489, mag: 0.0658, qc: 0.00203},
+      {idx: 23430, mag: 0.0635, qc: 0.00192},
+      {idx: 25269, mag: 0.0631, qc: 0.00035},
+      {idx: 13152, mag: 0.0623, qc: 0.00158}
+    ],
+    top_boost: [
+      {idx: 27536, mag: 0.0613, qc: -0.00269},
+      {idx: 17074, mag: 0.0594, qc: -0.00336},
+      {idx: 9339, mag: 0.0568, qc: -0.00217},
+      {idx: 11526, mag: 0.0556, qc: -0.00191},
+      {idx: 335, mag: 0.0542, qc: -0.00145}
+    ],
+    description: "Early-mid layer. Suppress-heavy: many hallucination-seeding defaults at this depth."
+  },
+  {
+    layer: 16, depth: "44%", n_screened: 200,
+    n_suppress: 47, n_boost: 153,
+    top_suppress: [
+      {idx: 3366, mag: 0.1207, qc: -0.00698},
+      {idx: 12951, mag: 0.0722, qc: -0.00274},
+      {idx: 1400, mag: 0.0716, qc: -0.00233},
+      {idx: 6594, mag: 0.0698, qc: -0.00420},
+      {idx: 27654, mag: 0.0660, qc: -0.00289}
+    ],
+    top_boost: [
+      {idx: 17476, mag: 0.0718, qc: 0.00135},
+      {idx: 7062, mag: 0.0694, qc: 0.00212},
+      {idx: 27757, mag: 0.0667, qc: 0.00073},
+      {idx: 18977, mag: 0.0613, qc: 0.00212},
+      {idx: 15083, mag: 0.0601, qc: 0.00189}
+    ],
+    description: "Core semantic layer. Boost-heavy: rich in accuracy-promoting clinical features."
+  },
+  {
+    layer: 20, depth: "56%", n_screened: 200,
+    n_suppress: 70, n_boost: 130,
+    top_suppress: [
+      {idx: 684, mag: 0.1211, qc: -0.00004},
+      {idx: 15490, mag: 0.0729, qc: -0.00252},
+      {idx: 9202, mag: 0.0722, qc: -0.00075},
+      {idx: 3008, mag: 0.0721, qc: -0.00225},
+      {idx: 5458, mag: 0.0709, qc: -0.00086}
+    ],
+    top_boost: [
+      {idx: 30285, mag: 0.1083, qc: 0.00049},
+      {idx: 31988, mag: 0.0764, qc: 0.00288},
+      {idx: 21037, mag: 0.0750, qc: 0.00122},
+      {idx: 21969, mag: 0.0727, qc: 0.00128},
+      {idx: 16851, mag: 0.0712, qc: 0.00095}
+    ],
+    description: "Transition layer. Balanced mix where factual content consolidates."
+  },
+  {
+    layer: 24, depth: "67%", n_screened: 200,
+    n_suppress: 127, n_boost: 73,
+    top_suppress: [
+      {idx: 29266, mag: 0.0691, qc: -0.00240},
+      {idx: 20576, mag: 0.0651, qc: -0.00115},
+      {idx: 8999, mag: 0.0639, qc: -0.00110},
+      {idx: 28675, mag: 0.0586, qc: -0.00092},
+      {idx: 1638, mag: 0.0580, qc: -0.00021}
+    ],
+    top_boost: [
+      {idx: 4433, mag: 0.1485, qc: 0.00245},
+      {idx: 30148, mag: 0.0686, qc: 0.00104},
+      {idx: 29090, mag: 0.0682, qc: 0.00173},
+      {idx: 15866, mag: 0.0680, qc: 0.00217},
+      {idx: 10123, mag: 0.0677, qc: 0.00395}
+    ],
+    description: "Late integration layer. Suppress-heavy again: repetition and output-level errors."
+  }
+];
+
+function renderMultiLayer() {
+  const container = document.getElementById('mlLayerCards');
+  const currentML = ML_DATA_CURRENT.length ? ML_DATA_CURRENT : ML_DATA;
+  if (!currentML || !currentML.length) {
+    const msg = `<div style="padding:24px;color:var(--muted);font-size:13px">
+      Multi-layer data is not yet available for ${CURRENT_MODEL.toUpperCase()}.
+      Run <code>scripts/build_dashboard_from_pertoken.py</code> to generate it.
+    </div>`;
+    if (container) container.innerHTML = msg;
+    const rc = document.getElementById('mlRiverChart');
+    if (rc) rc.innerHTML = '';
+    return;
+  }
+  container.innerHTML = currentML.map(L => {
+    const total = L.n_suppress + L.n_boost;
+    const suppChips = L.top_suppress.slice(0, 5).map(f =>
+      `<span class="ml-chip supp" title="magnitude=${f.mag.toFixed(4)}, quality_change=${f.qc.toFixed(5)}">#${f.idx} <span class="ml-chip-mag">${f.mag.toFixed(3)}</span></span>`
+    ).join('');
+    const boostChips = L.top_boost.slice(0, 5).map(f =>
+      `<span class="ml-chip boost" title="magnitude=${f.mag.toFixed(4)}, quality_change=${f.qc.toFixed(5)}">#${f.idx} <span class="ml-chip-mag">${f.mag.toFixed(3)}</span></span>`
+    ).join('');
+    return `
+      <div class="ml-layer-row">
+        <div class="ml-layer-label">
+          <div class="ml-ll-num">${L.layer}</div>
+          <div class="ml-ll-sub">${L.depth} depth</div>
+        </div>
+        <div class="ml-layer-content">
+          <div class="ml-stats-row">
+            <div class="ml-stat"><strong>${L.n_screened}</strong> screened</div>
+            <div class="ml-stat"><strong style="color:var(--suppress)">${L.n_suppress}</strong> suppress</div>
+            <div class="ml-stat"><strong style="color:var(--boost)">${L.n_boost}</strong> boost</div>
+            <div class="ml-stat"><strong>${total}</strong> total targets</div>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px">${L.description}</div>
+          <div style="font-size:11px;color:var(--muted);font-weight:600;margin-bottom:4px">TOP 5 SUPPRESS (by causal magnitude)</div>
+          <div class="ml-feature-chips">${suppChips}</div>
+          <div style="font-size:11px;color:var(--muted);font-weight:600;margin-top:8px;margin-bottom:4px">TOP 5 BOOST</div>
+          <div class="ml-feature-chips">${boostChips}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // River chart
+  const riverContainer = document.getElementById('mlRiverChart');
+  const maxTotal = 200;
+  riverContainer.innerHTML = currentML.map(L => {
+    const suppPct = (L.n_suppress / maxTotal * 100);
+    const boostPct = (L.n_boost / maxTotal * 100);
+    const unselPct = 100 - suppPct - boostPct;
+    return `
+      <div class="ml-river-row">
+        <div class="ml-river-label">Layer ${L.layer}</div>
+        <div class="ml-river-bar">
+          <div class="ml-river-seg" style="width:${suppPct}%;background:var(--suppress)">${L.n_suppress}</div>
+          <div class="ml-river-seg" style="width:${boostPct}%;background:var(--boost)">${L.n_boost}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+const STEER_IMAGES = {"55794889":"data:image/jpeg;base64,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","52177303":"data:image/jpeg;base64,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","57885384":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAAAAAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//wAALCADpARgBAREA/8QAHAAAAgMBAQEBAAAAAAAAAAAAAwQAAQIFBgcI/8QAQxAAAgIBAwIDBQQFCQcFAAAAAQIAAxEEEiEFMSJBUQYTMmFxgaGx0RUjQnKRFCU0UmJzg5PBJDM1Q2OCkhY2RWTx/9oACAEBAAA/APmEkk0O0kmZckqSTBlqOYUoAZoKI/0oZ1PuGI2XjYf9D/GR9OyOVYgEHBjumqY0ja0O6PWmNwJPfMJRuKEZVZPc+EsGMU1O0YB7xS3bt7CKOAfIQLoPKBcETIMuUTKyZMmTJkyZNxmlsdTlSRGqera+lSteoYKRjB5/GJSSTYXIzJtl7ZNkrbLxJiTEnnDA5X5iWsPQxSxXB5UgidLqY261yOzEN/HmFpyKgF+s3Y5FebMD0l1Wr7s+IH6TYZ8HJ48olqsEg55ibjiLsJgwTjmZ2iVs9DK2GVtMm2Xsk2fOTZJtmSuJUkkYpqe3CouYR9JfX8VZ+w5jen027UHS1UpZaib7GdWbHbgBfqIHU1Ji0qqq9Nnu7ApJU98EZ+hiuJMSYkxJibQ4OZsjB47TaHmdTqh/2rHoij7hN0MEQA8y9RaHUeklHCk4E2bgy7RyBFNSRkHMVY8QRgzBkZMm2ViTEm2TbNV02WHCIWPyE9IR0ZtLp6rRVXaKgrMtRIBBU5PGcnDDz7+UZXUdCZ0J6ci0IMm1kHfPw4xzx9Ypq9T0F+nXLo6krudAQHr5U+LIB2n1HpPMEQUkk6Gis90o3IGUjmPD3bZap2H9nEGVNlr20XimxgofepwcEHIx9BL9wi1urMXax97uBjJ57D05MA2j80YGLvWyHDKRM4klYkAhV5XHn5QulrNl6J/WYCM6+zfrrSO27A+ziFpJJBJxNajbu8PE3WFWsZfLHuJohCmR4TFb1PGfKA28zDLiCYTG2QCXtk2+gjFOhtt5C4HzjS9PSvl8ufQdodV2jG0IvkBF+RnwKfniZenU6sAKuEHrwJh+lXoufCfkDErKihIIwYnJJPY9P09VvS9PvrU5rHcRbWdMFYNlOcDuPSKLn/mDcPvhfd7F3VniYFxB/WoGHqODD+4rur3Lhl9D3ER1GiKZavkekUK47ysSgOYRBjmdHpyAXm/HhrUv9v8A+xUjdYWPrGK8t4QIWykqRvOeIztrKDwgYHeYagqNwOR6Ra3ceDAsCDyJhuRAkZMrbLC/KErpaxtqidbQ9PQHJGcdyYXU6quk+706BmH7R7CE6XWNVe/8ttdalQtwcc+nYzpV9K6eVFjvZ7rG4OzjLcE4xjIIwIOvpXT7tQwLNsW0DcbRtKbdxOMfZOmnS9DsIN3/ADMBg4xtyMfcYpb0wfo8tg+/3kEbhgDjH4zk6jpFbVs11oVgONvM8XJJPd9LGek6bj/liFK91MVXQqiWMVBOeM+Ql06SoDa24bueO0W1OiRSdpMQVn07nb9o9Y0rC1d6fasV1OmB8SDiKGojmYKS1HE6mmU19MfcMG5sD6CJgANjGYxSduAOPshbk3kZbH0jIqQ0gLuBHn6ynyqj0i1hBOcYgipcZwTBtprDyq8QfuXVvEpmvd+om69K1jYWdKnTitcY4Hc+szqbrAmxFKr8vOZ0de9DYRznznX0gLY8OAPPEtyLdVtI4EImnCoTwnJzCVrWoyq7j6mZtFj8ZOPLEWuqda225IInz6SSe/6XgdF0v90IVVwdx7TTgNWzE9zB0bN2G5weJepu09fdNxM5dltTMSKFzAG4K2VXEIHV13AfUQDIc5VRt+cG6UjuBn5QaMgbAUn6Tp9RvrqrpoPBRAT9TzE9tVjBgw5GciaXIsC54HrN3b2+EA47cwyU3LSrFgxPcZ7TTMdniIEAAuctAvqUrJCgk/KUmp3H4Av1hVsJ7qD9IWrTi9wAMZ84+NOqYFYyvYn5wV96IMKIp78E5K5+2MUahs+FMD1nW096sncbh5CYFhFpKqFyZtci057GFKAN349JecDHpMOCVb6GfMpJJ9C6YEr6Ho2sYAmoYHrNUD37Pk9jwCfKGsq8OB5QIQDMQ1fisxBWVe6U7viipTJhK6jWdzdvSasdcdxiKsqgFqxx5wNF+/V11IPicAyuo6pb9da/ONxx9Jqq0bE2kZHliOBAyhh385s8V8Ln5+s0l1hq2mvgS7DvrwFxMCsFDu7CIXWqrEKM/SLtefIARjSO7Hxtx9J1NLcEcZACiNtrdOxwpYt544BmGpSxfEQB5Y8ouahUfgyPUzWC3nx6Q2mJV+O0fGCcETbtWqYdgIu2rYXLs8dYHOZ0QiW1Cys5U/dKVM1uD/VPM+WSST2vTQz9O0xY5xWAPpGGUjscGXVa6NgsSPnHqRvrcqAW9DEL6Atu8s6c9iuYK9F37Gznvx85BRVShsscDHr5Tm6rUmwkVsoWBpQ5+IEHvmM2UBaCVcc+knTNFS2oa1nx7pC32+U550a7z4yR6iX/ACZVQneeCD8Me0pQJy7Z8gRGk93s/aEZR6jpyu7k+UDaqBhgE/bFLWNnhVDjz5gX0ikZK4HqTB7NPXkhUJHmeYWm2vO5toA/szXv1sbAbA8gOIC2pveHxE/WN6HUvS4SzJQ8fSdQjKbkAYeY9ZgVK3Nf2qZdK/rO0d24BJ7CJWn3lhPkJETPaP6FjVZt/ZfjEcvG2p1X0OTPk8kk9x0k/wA16b+7EZJAMwVGMiMaNyp9Zeo1BVcIPFnOTE6127rbDljENc7XWbQcKIm4SoZPeYW3I8Ix9ZRtsJIySD5R7TVFel6iwAhnIQfiZzwjgk4Ihqi4BXJ8Q7RqgIwRTwcxxKgayPQ9/WMV6avYGH4TTaYblBziDtRavCoyZztVVY+e5iXu/dgtZ5jgeswKXddxIA9PSUanHORnMtXtC+eIzRcrEBuJ2dOSvY5B7iEdCvjWFoAt8WMOO/zhL2K1GJoPMw9ajuYclaq8/tsP4CH01y36Z1J8SqQZ8skknsemOR07T/uCN+8Bm1II7zdZ2vx5wpr3HMXuXPB7Tk61wreAZP4REozHLmQCuvOSAT6yC0YwAY7qb2p6bp68cuWs/wBB+EFTq0KjIOfOOV11uwbA+olHSlbV2nscx5a2VfECMmO0KDSBjzl21scYEw+nHxMMxbU2JUpGPsnm9Q9p1DM4A9BiZW6xfCScGYbUtkhe3zm6LxnDggfKN11pY4KEfZOhU7UKM8idWjbdRkHOJKU2MflCahfeJgfF+MUIxxjmHTFdZduw7D1MCWNpJY8mAFx0mrVhnaVbcPUTwkkk9X05s6Cgf2BGgOcw654hVHGY7Uu6sGc/XEh9q8DsTOZqAiKSx/MzmWXkkhfCIFlY+UY01D2AkYzmdjqekBNaFwDXWo+6JigKArpwf2hGKaynDvgeWZ1Kyg2k4O4DJjgQMohUTCDiEYDEXsywIWJajR7huxnPrOZr+nthXz8PBx6Tm31VhAOQR84q1QPiGcSth8jGaA9Y3DIPrH6dSHO1+PnOv03wWFQfCR29I9YmHz6wV58Qwe0ldYvYHs34wGpctZtHCrwBLrI4BUGL9QADqRz4SJ4OSSeq6Z/Qaf3RHVGTGFXK5m8cR6obavsnM11iqCO7ek4z1vcSWP8AGBepEGTx84q9qkkrnPzm9Ha51VaJgbnA++M6zqF9+utPxDcQo+UarNrIBYqgAfbGlZCiouSfQx9NOTSpPcHnE6NFeEAxDhPD88zJrJ+UrYBz5xW58nA/jENb7xqSmcZ8xPLahTVcyuSf9YBi2BgzddhXvz9Y5VerDbwPQGHFRAJXv6GdXpNhUhX7ntO44yuYiwLWH5mHxsXaPixzFwVsOLOGHZpfuGVSSPnkTmaxzhR6E5/hPFSST1fTeOn0fNRH61yY1WMLiErr32KPnDat/dU4HecaxP1hazJJ5AieqvVOFxmc5294xzkkwfueMntHOjadG6gjOSRWC/b0GZWmpU3blJJ3Z5nXdVtQGvKkDnIi702hBtU9/LmdLphu3BXyVPGTO/UPDCBeJlxxFbUZjx2i5qZQTZx6QNlauvByPlOF1LRIyswB3+U4q1t2GePWaKO5yQPskAKN4gciO6a5g4VuQfundrqygZe/lOtpmNulBPfGIJVwS5+yXjwMx7mLFYSux66HxggDOD5xC59Jqa8oWrPyGR9J4OSSeq6Ud2ip+S4nUpEaReI1pq/Fn0EBqF36ls/CBgTkdRuKZRO/mZzUpa4+EE/UQ69OcLknb9BBtoGVSBuP1jHTenXCrV2ByCKio+pMTXTajTFrFBYrN6XW3bz7x9o8wROpotUXtC2Dy4IE7VVQO0qeO/E6NaELCBeJTLkQVgCrntFW8WfSK2uahgZOZyNaLg2SMgzj30sXzypPYiLWB0POSvqIet9ygMocRqvThfEvYj7Z0tFbtIRvhPn6TvaVdqEeR5My48fykYeAxcjnE2tYZWB8xOPpkzqGqx2czxEkk9Z0hB/Iqj6qJ16U8UbRcRulcLE+pN7mssPiPAnP0/Tjfiy0EDviPrpa6xhFHEw1OfKYOmBHyj1VBp0JwvLt9wiz6UsmAO8R1vSWu7JzjgjynENWr6fqVFittJ747z1fSXd6cnsO07VfKAwgHEphgRe5dwgDWSOxgrdPuHIid2mZhsI48uZz9Ro9h5ERt0w7bfrE7dC9R95Scj0jOi1A4Vh4vSPiliw92Dhj/Cd/SnNQXOccZ9Zpl5lFfCYDZzCIMczi1Iye0ldGDh7Cw+YwTPCSST2XR1zoaP3BOxUvMZVY3WuFi92nF94ZuUTy9Zsr6dpYr+Unuc95qvT7nAAh9QBwg7LxAbQB2kPf4YtfTVehSxe/rD6PS+6UIOwE6NaEL2hAvEjLB2qAuTFTYAeOZhmyfh4gSQTgiCepW7xezSjsR9sXs0u0HzE5eq0BJL18OD2HnOr0w7qvdv8A73HiE6ejXZZsMPYuGmWHhMGEmgvETr0pt65pLgOa9+f/ABM+YyST23RV/m/T/uCdmpY0i8xlB4DKK+HAkVJsIAJAuYwtfuq9x+I9vlF2XLSbJWz5Qb0gmHqXbiOIMibA4lMMDMVvywi+3HeYI4MGVBGSJlk8PEHzj6TG3cZYoHxFfF5RV9MabxcgOR8Q9Z06VzYrjtD2L4pgrxMhZor4ZrpSbtZaT5VMfunx2SSe86Gv826b9wTsVrGa1jKL4TIq5mtuJApMZqpFa+8sH0HrB2MXYkzIrl+7l+7HnJ7seWJta+YwlZCzezwg+sy6eHtFrUgSAO+JjwkHmYKDGOIMoM8cQbKR5TIUd27CbXk89pp6wy5xN6Zf2fSFsXmYKyBZGHhMN0ZM26pvSlp8Vkknvuh/8M0392J2axGql4jKrhZeMQldLWHCjMYFaUjyZvuEE5LnJOZnbLAl4MrbmWEm1HPMaVcqJojgTDjwxK4ZPyizDmVsJHEgpPmZr3YHlIK1PlMvQreWINqGUeHmSrvtMLUm1z84RxzMFZW2U48JjXRFzXrW9K8fcZ8Okknv+hf8L0392J2ahkx6oRkLD06UuN7nag7mEa0AbKhtX7zBEZlY9JNs0FlhJsVes2Kh6TYpzziHWsASOgABJ7zDJ4frFLasQI0w7nv6SGvHlMlZWzMhXHErbL25g3pycjuJrbja3zm7FwRB7ZMQVnCmPdDX/YNa3rn8J8JkknveiMB0vTD/AKYne048OfWPUjM6FFAYZbhR3MJZb7zwqMKOwgiuJWJpVmtufKbWuaCgS8GQAgwyZI5jAXiZdc44mWXauYq/xZgzmZxKKCZNeJkrxK2Sgs1syJlV3EiasXOIPbMsMRe34TOn0ZcdG1Deu78J8Ekknt+jEnQaVR3KAT1NS4AHpOho69zgR2xxtFadh98yowJeMybZpVhVUTYUYk2DMKKcjtKFJJhRWQwhSvMhXmYtXNZET28doNlxMkSBcDJEoiZKTO31l7ZQHOJoJhs+st07wJXBmHXiIag4UztdJXb7Pk/1lcz4BJJPdezI30Uk9kQT1FfJnT05FSHHxec1Wc8mbzzNAzSjMKAMTSjM2AZoKYevIHIha2UHEIQCYNhmZ2kHkyMAVIgSoAg2rBGRBGs55mSuZnbNL9JTJMYkCwoXKy3ryufURdl5OYFl7zka19u6ek0K7fZ5B/0ifxn57kknvfZVcdOrPmwnqKwKxz8f4Rqo5WGBwIReZtRCqMQgXMIqzYUwigCGGCpxJUgzmbKeLOZMTJHMxZkAwD5MwMg8SyQwxMFcfSZ2yDAljnvMsktVhK18WIZ08H2xKwYLfWK2ec851O3DMpPnPZ1rs6Gi+lH+k/O0kk+j+zjVVdJ03uuXNYLE+X0narOY7T8MKgLHiM11mHVPlNqkIFhUSEC4HEzgkwqrxNKpB4mwD5zLAzK5zJZ2wRxFmBDYlMMDEERjtLU57ymGJQEmOZrHEmCJuvvGbMe7iFuOcxG44Bnjus2EasL6sBPo+oGzpm30qx90/OMkk+hez4A6Xpz/ANMTt1HJE6lCHZkxupPQRtEwJvbLVcwqrCgCXiQLmaAxNBgJYYGTzlTJGeIOwYGR3ggfI9pNokwJTICOILYQZNpl5wPWWvimkPMO5/Ukzm2HvEbzxPIddGNbp2HJN6Lj1yZ9M1oxo3Hoh/Cfm6SSe89n3P6P06/2BPUaWjaAzd/SdSlfDHKU84eWPSEVYQDE0DLliQZzLyO00BJmSYbiY3DODMMo7iYDYkI44kAM1tzL2jEG1eZlEIJBEsjafrNO36hpz7W5iOobHeeX1dZ1XXtBV/8AYQ4+hn0rW/0ez90/hPzZJJPW+z/Xum6HToNW1u9FAwqZE9Antr0Qd3vH+FHKvbr2fUc33D/BMar9vfZwDB1Vo/wWhF9vPZsjnWuPrS35TY9uvZrv+kCP8J/yhl9ufZrt+kl/y3/Ka/8AW/s2e3VE/wDBvyml9tPZvv8ApWr7Q35Qi+2Ps5x/O+n5+v5Qq+1/s4f/AJjS/wDlCD2s9nSOOs6P/MlD2n9nyc/pnRf5ohx7S9BPA6xof89fzmh7Q9DbOOr6H/PX85peu9HIyOq6E/46/nI3V+lH4ep6M/46/nAP1Lp5PHUNKfpcv5zadR0LD+m6bH96v5y31mjxkaug/SwTC63TdhfWf+8Qi6yjytQ/9whk1NDDixf4ia97Wf2h/GbUA9iP4zYSDuoLYKwV6ldPzObacGc/VMTmcbp6e99sNCv9Vi38J9A1g/UWfuH8J+bJJJJJJJJJJJJJJJJJJJJJJIRe8KnnGK/hEcr+JZ0NN8R+k6Gn+A/WdOn4U+yOn4plexlH4BBdE/8AeWm/db8J7/Vf7iz9w/hP/9k=","57974904":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAAAAAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//wAALCADwARgBAREA/8QAGwAAAgMBAQEAAAAAAAAAAAAABAUCAwYBAAf/xAA0EAABBAEDAwMDAwMEAgMAAAABAAIDEQQSITEFQVETImEycYEGFJEjQqEzUrHBFTRTYvH/2gAIAQEAAD8A+ZBqtZjyPFhpryrW4UhBsG1z9lJ2/wAqTcCV3cf5Vrej5LuKVrOhTn63tb/lEM/T5/8Ak1/HCkejFnMRHzyoP6QSLZz4KClxXRu0uaQfldix7NkbI6HHsgBtk8BbTpGCGYrGFo1VvsmcWIGOvYfhNccRNj+kX9lPH9OySG/wuTOibdtb/C7jSxPvSAfwuyPYZdIDdvhB5LBRLnM/hJMyIPcTHHdd6pI8+IDYt5+Epmg1NLSBY4SqfFomghXRlp3C56RPC4YT4XPSd2C4Y3N5aVCl5eXl5aXH6bAyqbqPkhMY+ntkAFV8qORhekWgjev5UP2gJtXMwz/tVzMWlc3FDhzv8FWDFLR9JUmhzTwrP20U31s0ny1Rf0lr200skHh2xQj+isa73RuYjcPpUUJDw2z5KYjJigAa+QavARWPlRvqnAj4TBzmmGmkccqiF7mv24VedKHOc0PpT6TpiPufes0PsrZY6lJ1d1RkyNqgC75S+RxdbdyfhA5UUbhpNg/ISufEoWEvnxjROlL5cW+G2oR4U17RmkbD0qST6hQ+BaNZ0chvsir5dsoP6O7gmMflCTdDu6LL+Cl83Rchl6dJ/KEkwMiL6oyi8bor5+g53VTKGDEkjj9Mt3eXfPwlZYRyCFv4sd4ANfwr2seebCIdGJWaJBdcHuqTgub/AKcgpdbiZB/3V57Kf7Iab9TfwUO+IscWuFEKLdTT7SUVBK8mnCwmELY3NvwphovZEx+z6jt4KHzciLQRooDu3ZZidrnyFzJDv5VmL+5jddEgdwVpOnZRkhp134R8Qb/abHhV5uO0sLmijW6EhkLHNF0R8JpvIyz3G6EyCImmt0pny/TssbZ8pVkdSme8t0Ej7KWLM9z6ey2HkEppH07FkIJIYT2JtTd0nEb9QcftsvMx8eMaW4zL7E7qErXj6AG/YIV0ch5sqsxu7tKgYPwqJMYnsuY+LjjIB6izI/bUbMQF3252Ree/pEX6em6d005LnTZDZX+swCgB5Cy+X09rmA19lp8aaWGi038EJrBLHMRbA15+Niif2jaLtFfAUDGzSdJAPgrjWyNYe/dRDPWNNG/cIXPg0yAkbVWyGbEeQyh5OysYAO9lWnVsGq92RHjMBldTz2CpOcZBsBV2hZsu3UQAEE/SXmngflSbe1HbyE3wJ3MoE3RT+AB1PA2KlkBpY4DYoGLDa5zi532R8IDYS3VQCVdQlIOlhN90keZCSNyO6AkjcXHchRET2my5MY5C1jRq3pFQZrmnTIbaUS6RgGofT2VU7g76d7S+Zsg3aVW0v4LnfyptifIabZKi+CSM9wn0XVWY3R4YobdKwtc6NzCfcHWTd1X4V0WViTz5jpZY3F2n0nSxjZtElp23omvnys47BY4n1XtG2zV2EWd0fjtadj/KZY8hsRPP2KlNDocQ6gPJXIWt9QNa1z7/AIU8nOgiBjxowSNi/t+Epmnc76TpKFp17klXQxE7lTmnZCz20Xf4CSZmYDI5zjZ+UPHn3qBJCpdlu1GiuOne7e+EVi5JNA7prjOOoFajpry5gBGyKyRTSAN0G11OaCP7kTQa03xaR5rwHndBAxiJ7n3YSyTKYDtt+FUMhm5N2vfvWDm1A5gJrVSY4ORq/puNh3BTA2I6VZAIp38qAgc53t0vHxymMGG4Y4LRRcTdrvpsaacLIV0GBFLE7Ill9GEO0im2XH4Chl9NDImzQS+rC41dUWnwQlkuO4nYIaLYI6IGr7o5lBwcUTNJ6pae9cKrNmMEfosNOIt5/wCkpc47qokuKKhhDhbht2Uslwx46PLhYCQZOQXEklK8pxc/VfKGa4Nfvv8AdEtkI4bspiXY238IvFe0EbApzh+m7lP+mudE4Xwj5X626mn8IExvfKCCNud1dKS1u7tgk+W0SEkmkpynEW1r6FJfIxhdTzv2IQcgqyCUO5+/JC4HHVVo7DmcyQVtutPiytnhsfUOQoSMrccKAFGyaTTCzNA0uOoeCj5v20kPqNaW+SBdKzHOPLitgnk0Na/U17RzfIUpfRixP20TzKC7U55FfYBJcuVkJIaNTglMQsplE0irRIt21UjMRrdRc4bMCWZBL5XOcbJNqgssKMcRLqATKNjWNDn7Mas51bMdPM5/DeAPhJ5pQ3cuAQT8gbirvyhJJHg7Hb4U48qQAeoCR5tTOSb3P8IzByTrA1bfKfQSkcLW4DmOgaCaJARGzQWhQxgLIrvS9JF6hIuqSTqT2wt2cPCz+TksLTvv3QhlDn0BuoTSNA0loseSl087bI0fwVBkzC7+4E/lMsV1b2D9k2wcgxSB7TwU9LWuaHjdjgg5QQ42pRuPZH4ORokDX7sfsQUcY9E1DYD/ACo5rtIDYzsRZKVZL7ZVcKuGAtAeR9kZCzWdgiWsDdu6vaQ2ItbwUukbZKjo4CIxoADqIQfVMkMtt0FlOo5Bv27BJ3vIJJ/hUkl3FlRDHG7V0UY0kF3PwvOiFn3q/Hj9N4c59DtQWmwGeuxpatVgQPjjaSNgESwF7i7kFdgaRI/buvS6yTQ2WW6sx8uQWNIpqQZLHsdsAfsg5ZZg3ZrRvt8hBO9Z7/cCb+VUWv3LmndeaCyjRHyi8d5Drsik1w59ZDSPyFrcL/1msuxyFXkRHkDZUNBCuYd04J1wRS9yyj9wh717FLsjYnbleeyY1LKCA7jwicYnVyjHA3ZJVjR7EI5vuKlHHqcAr53NgxpJT9LBt8lY/NndM9zibtKchgP18IKRoFkNQz3UdrCpMu1EhdE4A72pjIZzTlNszTXvP5T7oGUWzRt1jc8WvomLKHQBru/CtiiLdwdipxfU9B5cp0OYzm96Wcy9TZSytyd0jyXFszgeLqkrnLjKdlSL1a7qh5ULc47OH8q9tNaNe6noa5vGm/CNwI/TfYcCFpsbLDAK2+EyJbLG17fpcEI6PS8grrG0meKbxNB7O2VLhpJpCysDtR8BddI+ZjA82GCguMBa4aeyaVqjaR3C60e0hCvb7ldC2gXILrsmnFbEDzuQslM/c/CXzTsLiOSEHLK88Gvsg5NzZVThRK4Gk3QK6GOrgq5uPIW3R/hN+g4ckmRrBIDfhfSMNhiw43Ek90fASWklWRcOPlBTYhkcfcW/IWX6tDLiSvc0lw525WPzpnGVzwTZQMkz3uFuJUNQDTaiCr43P1DS4gfdHxPdsZGg/ZHQyMsaDR8HYplFKaAcn3SnasZ7OaNhXTM3B+Fxo9qKh2gJHlRLr+oIeZ7QCBtarjHZXCgmEJuFqlWyHe0lyJgZ7LKQdbk1OeSaHZZHKlJJHASxxINr2kyDYV8lQdjkbkE/Ze0D0wNItd9P27eLpRa12mqN8oiEyE7mjS136dxGyta2wPbdDuti1haxjQBQFIhoqIqQaGtVTq32SjqWOHh221WvnXUYKzJA0ig7hBPxWNhLyTfZDCH2FxPC6IdIsnfsFJupp+UUXOunHhWNkCYYuQdg73D/AIWp6PIAWkGw5M8poaBXCpH0hExf+v8AlQrYlATP1PNdkN++HqUOEbBM1+17ppjn+mAVdWygGanInSGMdezWiysR1eczTOPbsPhIZ4y+7NIUxhnbdRNgfSAPJVEkobY1F3/apdN/tFLnqSGtLjZ8KLw5p0u+rvZVjNTeH7LS/pzIcwtqyA6l9ExSXNa4/wD6iXbt8Lw+lQHcFLOqEQ4kkklcUF8zz5z+7kcW91TK9pxWiyA4oJrm1pLjzfC8ZLNAilOKgeVaHHjsrY2VZB5ReM13BWg6VP6Ujb3be4WnyW20jmhYQjT2RLNogFGU1C6kAGWVnvUtEQZRYQCfsVoMHO9oDtxSbscHRhzTsVZC3e1HqTvT6dNXLhSw+RyUunaBzsPKBnmANNH5chJNTgS4kqgtOkEttViPegbUmB7HAVte6tnhcZNXlebCbBLT/wBLVfpbD16LGxdey+gNj0ltXx4Vr9m7KDQVNoFWkPXw+YhvFDYL5v1Jj25cja3vuusw5ZsS9m1xaXPYWbu5VZaRze/CkBpqiVbHKWn2kflH45aRcntP8hMIaHFEI7GAB25Wyi/qY0TjyWAFC+mQ5EBtMVU/+kULVBZIPXiUy6fkcNcdxwtT0+XWzT2TSEboTqz9UZZewCxebKGuIZvXdJ5Xkmyb+ShnNce1hcED6+B2XW4wbbnWVA47GknT/lWaWvZTmbjurizVHpArZUNiIbT3UL8rXfo8ky0BtwCVspHOugvWdNHldafhdb9PCB6lC2Zt1uOFiup4EJzX2PcgiyRjC2wACkuRC+QmqNOKHdG8N0ncD/Cr0u5U2WD9F/KvaSSB/hG40zozsb8jsnmARO8FvPcLa4jdWIwd2ilS9oDvypcBDTG2FLsjJbGKaQflY3HkLhubRIOyJx3EURyFrOiv1svxytBHsAPys31vN1OdGw7Dn5WcyAXjbYlCiBt7/wCV79u29qIXDAG2RsvStFDUfwqhEXgho2VLYZSSzg32RbIB6Q511Vqh2M8P3qltP0fiFmN6pHewtG8Oc7YLha4bqTd6Kn2IVUsWpixXW2mLNeO53S69cRBaT8hJslr4C8yA6b2PlBa2k051BTZIwcNuu6jrJvegpMJdZPCJgjPNp90wFj2yDYgrdYjw7GDm/lUzinH+VW94Ywknakk6hnkMIBodh5SZ87nm3FIcGTU0JgDsjMRnlafoYLXu8Gk+nl0Y08g20t2WIyZakcSbQjXaiO5Uy2Mjc7+Aqy149zAGgeFwwOeNV1aiYSAdXAHlVNeGOoMJV8TmvcBosk8qMrjG5+lpLAVIAOaHj+Ctr+mwf/FtBFX3CbBovkrjiLqypNaa5Xd77LvbfZZL9UxNEzJPiis67KbG0sYOe6FzQZMcjSCAkUsToyHvb7Sqy5vLRRPhTElHdoIRcWl4aWnST2KYY+OdrTjE2bXjharo0hdiSNPaiiMj+0/CTdVyPTYG3ss3kSmR1lUOOyz+HJpcmrJLcB5TjEHAWo6cws0VyUb1R+nALB/dysL1OdsN6jv2HlB4s75gLNN8BNIIdQ3HPhGx4rqsMsLr8J7gSdvgIKWENvfhBuAN3t4UG2wg3t48o4ZMRaG8u8UpQiO9mVZ7rcdKxzFiMbVCrRhbSqf9auZxS7pUJNmlZrrsAmAad7CyPolshY+vaavyo5DhEy/Pa+UGxjJ2Fr6vsEukxnQSkPBFcLjYbd3IVga7VRHCZYsrmAD6h4TbGla4jQfuFq+gtIhmB7gIuc0ADyAsr1iTVO4A7DhJXHclVSOptrOQmim2H7yCVoOm7zNatbgChqPAVXWcpsMLiTZOzQsB1PXLI57ijOjQgxssdu60+LjCgCEyZjN9IhraXXxQsYWlwBpI8kY7XODQD53S2WEaiaI/CHMJDt/7tldj49fULpMI20WmhsQtxi36Tb/2qZ5UC2zuFYwKQChI32lJOplgfsLNLM5WJJPJqi2c3evKRZrnNv1BYHIPZU4k0bHamDU4bAlWTl8srmuIJI22QjoHE+4EUvMi33dt5K5r0uoWD8o7Emc14IO6+hdCcH4oPcjcK3O5JHhZTqYoklI5H1YQ2TMGsSRnKedPjqMHytP0qD+prWqxorEcY77lZfreT6ubIB9LTQSDJZqtNenFsULNIFgBG/8Al3xH20V5/WZi2/VABS6fqnNvJJ53QP74PeS1w2RDMySQBtH7o3Hp7wHDdN34jGNADa2/lcixPUmYyjuVroW6W12AXt9S4bVjNgpcqEh9hASPIaDMSQgJWNhfsdjukvVun/uGF7BvW3ysv6RadOzdJ3vyrZD7G6t3DghdbKLBLtj2Krc9rzvQK4Nz7ijMWIah2W3/AEvJb3xk7aLTLLAMJI5BWW6mNWpZjIdplNpflSXshcduuQBaLHZTGtGxK1fTI6jY1aHWIMeaf/Yw6Vgc19SOe499yUoysrVs3YJlDkNbjs3F0FU7LYHElwPlLMzPc91Qg/dCAzSbuJpF40bqv6Qm+FxQG9cp1gQta9r5OAU1yctlhsLQ4jm0X0djpcn1JABtsAtBp2UdK5SmF0KDxsls8Ysmkvmg1u3QxxwG6Ssr1zpzhM+aIU7kjykji8sFE23solpewOb+Vz3Cmg/dXR7EHkd0wx3DYBaf9LyVnhp/uaQtBlN/pvCzfUmcrKdQjIsjsks53Ks6czVJa0eKwOkYPC1nTWW9jUb1adsWFpJoHlfOup5Wp57C9glDnk2TwiYWl7eTX3Vhir4+VKKJr3e5mrwi4sVpNllI6LBa7eqocq4QNgI01ZHKKin3aBzwiHPDAaK0PQI3NZq713T3ta4uKQXQFGQ7UgpoybQroxRFUUIWOLi1wS3qOIdLjYLVkcrH9PIcKHkKbIYfT1NIF8od2O1rjTgT2tVmmfddZIS6x/hab9OTAZDS76hwVr5T6kJI7rOdQGxWYzm2Cs5kCnkIzpo8LQ9PZ/V+1LWdOGkau5NBKf1Vm6sh0EZ2j9v3KxOYfcTe5QBd5ReJkhho8JpGwTe6tj5RcUAaeNyi4Ymjcq2/a4cAb7IZ7y8bdlfiRlzg5wN1SNbAXZLGckndbPpcJZHZ+yOcNlGl6l2qUmhVSH3KiQ8qkgOBtDv9pII2QOSwOaQW8rJdbjDRrqi0pZDI0BwF0uzabDx9JVR3sXY7LjWW7mk56a4xEE7HlbHByBPgk3uDRSvqQ0vd87rL5w9xWbzP9Uo7pbdx5Wk6e3e1qMSohqPETdX5WGz53SZEjnGyXEpLmStsjugCbXmk3ynfTpXUBa0MDdYBLb+PKKkbpbTWtb52QlOc42bvZTdGIuBZV+O7SNTh+Ey6dG6bJEhaaPAWwxWenC1vhWlcpdHK9S6RQQkhOokFVOc291AVexBCg5oJNpblMkshv4Wb6w6J8L9fuIHKyhmLTraLao/uDdb6Spxz6iQasImJ7XOBPHlM4Hjm9k+6DP8A1pIb9r2GvuN1b1PdjXfBCy2b9Tlmsz/UKY9MG4+y1HTm+5g8lO5Xej0nIk/ufsF876hk6JS1p3/4Sp5JJJO5UFfj4kszhpGx7laPpnTXMdzZWliiGPjAlvvdsKUTjve2wFWMcRPJI1O/wFx2NJJuAQFbhYb5pKoloWn6VgekQ53KdNbVrxbuvV8Lg5UgFXM72kBBvQ7yqSSDYNFWa9dXQQuZqAOnmllusMDw6huQViiHsJo2PCqdKTVilJjrIs7IiOR0XPHYI7GzA3ZxsFaDok3p5cb72v8A5TbqLajIv6XLM5zfcfssxmipCmXTB/wtR0zdzPuEw/UcwxumNa3l10F80yXapCbsk7qjlNOk9IlzHCQt9g4+VscHoUYaNTa+E4x+nMhIDWXfwjv2QcOAFY3BJHFnsAvN6MSTqAFoiPpADNPHlFxdPigHsAA/5REUdH4V9UFylwtXgF1wQ0qGeqHhUPFbqhziHfhUzTA2w8+Ujz6dG5xHCxLwHSuFAG110TCAH9lXLjFjS5u4tVk+0BwI/wClxjvdVrRdGmIdpJ+y1OW7XiNk8gArOZ3dZfP/ANRM+l7hazpbABaG/VkxfLFHezGD+eVh5WF0jj2J2RPSunuzMkNI/pt+o/8AS+gdNx2Qsa2NoAA4pPMeO69v+EyhxhV1v8olsA77q1sYaNgpaByukqBBKmwUrCo7rlbLoC64bIaUbG0DLsVRqI+V0NdJsGk+V5+CXG3O0oWTEw2O1SSEn7oLPGCI/ZFd8FZXIx4hK7RC0i1WMWCVumSLSR3C8/ozQz2ki990rzcCWLhupvwlxi0G6sf8JnhP0UQdwtf6nqdOjI7tv8pDnOsH7LL5rrlKbdJ+n8rW9NNsr5Cq650vKy8p744y5nYhJj+mcqQm2loPeuFoejdFhxoWs0u+Se5WixcSJgprB+Uyija0f9Ihp2oBWNK7a7dqPZdAVjRspUuUvELwC67hDvZZQ78cE2VD02M5pQfO1v0hC5GSXCga8pdO0Oad9ylsrHaS0/hL3Qu1WRuFZEwVRamUEDZICHj3cj4QWRgFpvkJfJ02KWzoAd9kqnxXY0h29v8AwtDiEjpcF/N/yknUNg74WXyHXIU76SPaFqem8lo5PC1+KdLR8hGsLTy1p/CtbDCdzG3+FMQQ9m0pjHj7Wu+i0dyvemPK7oHleDBS7oCkGhSApeXqXqXqpepQcy1EssIHJjcCTWyEkYfTLrQrccy7AlWDp4Dbs/ZeZ02Mk6h/K7J0eF4FN2Qr+jRhw02KKKi6fpDiRzwh58QjjhBzYjXCgKKT9Qw9TXNI3C5C0x9OiYeRZSHqUntcfusxKbcStB0ke0LVdLFTNd4G600TqiaO53CPg3aES0q5nkqWpe1LoXQuhdpdXQvLy9S6uLx4UOLtVSAPFIZ2NqBA4URj6R7divBpDqO6vDG9zupgBoIHChIwGtlB5adqQ8sbSCUvyWBoKWzj1WEBos7JX1AejA0DuKWS6s+gaSF5Wk6YCCPBFrVdMHv0+QtBje7Qf/rSaRfSEQxW2vWuhSCkFIBdXV4LtLy8uriiXUoagdio6QTypgANpQezuFDSAdxuqDeoqbXWKUiSNqUSza1W8bJbnUAQlYdpe35NJJ1STVEN+HLGdVluQttKibK//9k=","54596345":"data:image/jpeg;base64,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","57379357":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAAAAAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//wAALCADpARgBAREA/8QAGwAAAgMBAQEAAAAAAAAAAAAABAUBAgMGAAf/xAA9EAABBAECBAQCCAUDAwUAAAABAAIDEQQSIQUxQVETImFxMoEGFCNCkaGx0RUzUmJyJDTBFjVDRVWCkvH/2gAIAQEAAD8A+Z0OyigvUFNDsvUOy9Q7L1DsvUOy9Q7KNuyjnyCacOw43M1ysDz/AEnkEzgwcRzvNjRprj8M4YQNeBCfxTbF4HwORgLuGwk/P90UOAcA1UeFQ/n+61b9GuAuF/wyCvn+69/0xwL/ANsg/P8AdWb9GOAn/wBLh/P91530Y4AB/wBsg/P90NJwL6PMBrhsBPz/AHS+ThXBAduGwj8f3Q03D+DMbf8ADovzSTikGBFhyOjxY2vcaaQDskGhnZVLB2UaR2UaQvaQo0+gXq9FNDsoodl7bsveXsF4pr9FeHN4r9JMHCkbqiklBkHdo3P5BOPpBwnFj4PkcQdwmbhM8eWIY4nPcWzNIJJAduKocjS5IKVFr1qBZ5KwYSrtivotI4vMLTbGdpAAGyYwUaKZQuqgmuI46RXNM2N8pLt1fHZXImu6IdsP+VQCt9VLLId5NnJe/lzQMx3KClAd1STirRIRGOQSz6tSN4fh4T3u+uF2kcmtcG380LmYkEeQ9sD9TAfKT2QroOyoIHONNaSfQIiLhOdN/LxJneugq7uC5rP5kej/ACKydgObepw2WLoQNuqyLaNKNBIvSa9lmSui+iD5MeTOyoojJL9WdBDpeAWySbA7keqj6VZEk2LwaKUz+JBhiORsgIp4cbq+fTcLngCporwb6qwYPdaNZZpatiA9VfRSuyM86RkDSmWONPsjoje6OxZKICcYz9RRfiBrdzQURTte4hrrV5DQJrol8s5JIPJDSPNWAaQWQ69wgZXhrSb3S1zC95ceqzfHQ5LDw3E01tnsAtW8LmeLkIib68/wW8XDsVnNrpXf3ckxhidGy2hkLe+wWU+bA3aXMMno0khAS8Qwj/4nH1tCOmxpnFsQkDj0q0ZgcJjkdrypgGDctZzTf6pw1uAIseGEEu1PMh8x+aV5WHC2NxZO1tD4W7rlNIXUYmdB9HYMSKSKXKllDMtzdYayMkeWhRt1Hmdt0J9J5JZMvHY6QPgbjsdjnTpOhwsX69D7JZFhukH82Jv+TqRLOEvdyysb/wCx/ZXHBn3/ALmI+wP7I/Jxj9TZjxfV6a2r00b6m6slLDg5LbIiLh3abVPDe005pB9QtWs7rZg2pExMo9UbF2RsTKHm29EZjtbquyExgcSQA5a7yPovpo7K0Xh/WLjdRW8rtLbJS6WQ6rCxdLoBJKDnezR5CdXZLZQ5zr69l6KNznU1pKMgwmF1zOvb4QtvADRULA0eg3VHwQxjVM/5Dmh5MrSKxoms/uduUunEkrtUjnPPclTBw984Oluw6rV3A5WjVIy2/wBoWuPgxRi2sH4LR4A2axDyMa0gP3J5NbzWE7NLT5625c0ohw3OeDUen1K6bh3EMeLFZHncOhynwsDI5DQdpF002Dys9ik3Gops3MOVcdFoDY2igxoFBo9AAgI3Ni2dQcO4RMeXVUR+CIiy2X5q+QRDJ8aTaQEeoK2ijgJ+ynF9iaWkkbhs5ocPUWsDhwyH4C0/2lSOHULa+/fZaMxJbrSa9ETFjvadmm+9IhsEwBdpNeq1j1N+JqOxHsvqCqS5Qhc4knsqYWYx0+1/NMJZwRvul80pLqG3osnNJAsOJ/BU0RcnOjaexXvCx/vU5WDWcmhuk8qK82PS+7oeqk5Lo/KwfNYPxxkeZj9L+zuRWX8OyL88ekd72V/4bpbZOo9uiKwmt8IRk6acdqTFjntGhjCB3UPhDyXNYwVzOnmgcuJhf4eO0CTrSWSRMj2ol/MlCZDLjJ60ufie0ijsiI4S43HICfR26Jjj3Gt526EWtjw761swavZQOAzss2K7dVR2C6J1PFKzcYLQY97AIuCGSIbEkdij4oWvFkaD6rV0LGt339VHixxj4gAELLxljCWsJPrSzZxcuO7vxR8Ge2Wg6iiI3tbLtyWkzI3fE27VsaOJjyWsaK2V5BbqbW6BzJPAvTRckGXmTyOIDifmgdU+okvI9imGDPI4hjyXBGGYN2okrNudMx9SN1M7JljvinH2bqPVpW7oNItoJ7gLMZEkQuPZaNz5D8el3uFduVvZDB/8UxhnbPHsW6gNwOqs2ZhaWObR9EubEGeK/mUBkwF4L+VIKQN8NwHZc+/Ae0W0h35FYeGWu6hwTfhh8UEZBoDkepT3FMcYpjWgEfEOYWj5bdVj3Cwy4XGEam6rO1IduE5wsbehW0eK5hrTv3RLMehqeaA6lCZWc1h0xAe5QD8uSrDyd1V0wkicC4goAxAmw4leaw9CjcXW11A37JrDI4SI973GtidlMDnF+nQ7miJGkNPRK+ItcW8wkUsZB7eqGdKyL4r/AHWmJlPcS74GdKWr5nFx3/NDzTEbgm/db4Wc9kjacbB6rocTiLXOp5q+oRzoWPNtrcWCORQjoSxx2UCNxHJbY5dG8OHMJk6MmpByKEfbXk1bTsVWTGOgmiR0SedmnWK6FL9OpthYTQCZvKnjke62xW7AAJpgNpzo3mgEayGJpL6LgFZ2QwbmMA9N1DcmMuH2d+5RDZxpJFMCV8SyiWaQ8Bp9dykM2QwE7EnuVk7KJbzA9lRuQSCBusnGQPDojz5hFRPL6EzNNdQjonNaedIvHmBfYIKdxvLo2HVQ3somF+qiGjblY3UZO7CeVJTmuD46aNwkcrqfTxqJ6IWWNsj7kbdHmrNDL8vLsqv03y2Q8tE01p/FaY8QaSaOr3R7baNiQnPB8l5uGXdp3aeybyRtc0OPNZV0pQ1m6ZR2YAFkcckHcKYdD45MYyN1tFt/5SbMx2NLvNq8p5LnojzIW7WkNa48yrxs0ykDoUQwkv25lEyPcGht0SsHErbHZqGp3Lp6rPiGWIAIx8fP2SPIyHSWNygnteQa5epWbWahRdRWjIqunFaQw6gTZtXjYPErUbRjIXEbOJRePjlpF7J3jjTG0EFwJ5I+J0bXBo9jsq5IcRXRLJYqBdzSbMjLX3yB6lAyuDSRV9zyAWUczC4gPbz6LDKm6NceaHbI4H4jfuiIch7XC3n57o+DMs6XsB/JOOHua42x1HoCn+P9pGQeYXnMp1qWs1PFckbVNACyyPLEauzyS7GHhZjH31o+yI4nj1qcOVH9FxsALuSNjbrcIz9wLVkfxPrcrXHZT7I5K848+pY0XORViNgNckjzWl8znOJJJtBSODB5yAhXzto6RfuhTM7USKCvHlva7c7Lb66WAlmmz3CzZmPMgNAewTrFy2vb5m0Uwgla5w3TyBmkNN80XCyPWS0EgdSrzR6gbKVZIDGkXzXO8XmELGnSX+p6LnpZ5JnW8/IKrWu5gFe0uuyrBpG9hWa117UUbDE805w2THHkLfRdLwTL8a4n/GBYPdNpWAt1DmogbRRDW1uhcokuNDlyQYFkkjdHZzfEwfEHPT/wuTxYmQ4zsiQGm7ADqSsWE2XDYlERzSO8r3Eo1jTQcOS9M222soIy4qckj2aEmzZbaQzYjr3SKZx1m1i4qlEnYL2kq7InE7FebGQ8C6tPMaB2gGwmmHD5gE8ha5tNcCR0KZQih8ItWc2xulubEDzSXieOw4riQDXdckSASAQKKgyMq7J36KjpATQCkPFVpW0TmB27bTHHkjdYuj6o2JoI/qTThMZblBzSQQF0rDqZupjbS0dsL7IQ+bbmqOYALAW8Z8TBmYebQf0XK55psOMzkxup3uVnHHQ3WzIuqNx+WlytIzeuivHFpaABuUl4nkf6h8bfhaaCVzMc7dCSY7Tud0PJCB8NIYktPNRqVo5C091Ln24bFOMTLtrQWnbZOsGVviNo1uukhOsB2u/dGMAoFWeAQleeKbskHFsh0GC99AnsQuLad7J3V2gHbupkYGHcqAei0adPutopKcB0R+PLodbTXsuk4TO0/HQPIFdDB2PUbFbtCpM+hpHzQgdRorcstqrD5PFF/Ewj8lzLmeLkPfzsq4ZRWzWq9EEEc0VGNQVpvKKC57OhqdxA57pbLIyInzX6IOTI1WAAEHKXEmyVhagjqF4bLSJpc8AbplitLTVHZdDw6AuBc4UByXQ4kZYz0PRMWbNFcgrOaS1CZUGth9FyvGMN8rHsvYg0uTjxfPTiRvXJF/U9Dw5rSR3WUsTS8nYe6oI2dl4tZe1H5LRkWqqH4I6DGLiKNFM4Q6MCui6Hg2X432Lj5m7t9QnRG1oZ27nE90O4UfZFRkOYs5hpa53YFIMdlMCs9tGldoocletkTitvb5r01U5ztgEg4m8yNOnavzXO5BolCnUTsCVJY8tNkBVEHe/kriFn/wCoscN1R+ICNKviY7WZLXWNPWynscML3W4AD0TDFfH43IBreVdU9gDZGgjceiLa0VSvWyykbsUg4m0NfXQ9VyGaTBkkta0B24JQxyn6z9rsOgCq+aMRF9Oc890MZNY+E37qGu0m9QRMMzro8k1xMlvwlteyYxFj7DSL7dUx4Ywsy438jq5hdIT5ShSaJ91g7+b6FaxHQ6jyXso3jyf4n9EmjGlo9lbTe5VmtKvpRkLNMYA5lK+I5FyGNhsDb5pVKxzr1bIGfFabIb8yLQUkWkboWR7R8IJKydOSK7KupwqnD8VYyvLK1Gvda4OkyeYnVYpdHF5aITDAjfLJTQAB2XU40RZE0EUUU0KSNlm4JTmQ6nkVa53ifCXTNOlvLex0XMTYckEjg8EOCHkDya6e6jwZK+G7HRSIXg7tK1DXf0nZFROMY35opkpcQ7l7LoeC5mqZrJdx0d1XTtOoEX02Q8opDn4wVq74Q7qFWUl0D9vulLK2AWjRa1Deys1tlFE6SK7JDLEWvf1JdaDneyHZxs9gl2RluIIbsEue887QsoslYlvbdRod2RuJjeI0lzqReJhNE7a33XQMgoAAJ5weHQ86hRI2TtoWjQr6Vm9tJdkRgvJ6oXJtsJ0nnz2XO8QghJcXON96SCaNms06iOlKrXabsK2x6C1djQDf6KxAd2+aJixga5jZMMdjoW6vzXRcHzfrAMTj527j1CPyGW2x80E7y3XRWa7Wy+hWjm3jSDrpP6JLE7U4d0bG3ZbBisxu60l2odUk4pOGWI+fUpBPIXAoJ2omhZUCFxaXWFkYAN3G1Qho2FBZvI9Ci8ed3hhrGc+6dcNYC0PcQ1wPIBNIneJIRv8AJO+HMaDXMpqxtBatCtSo4IOZgLkLI1jQ4O6pPxDCa8GiAVzuXgEE3zSp+rHkLXusHkQpErKO5cSsnSO+7VK8Uzwd9wm+DOKHiDbsnAIlAMdEBb8OjLM+ORh5Hcd10dAtcOiBmbofY5KkAHmaOV2ER/4Hg89J/RIsQFztQ7JnCFuGrSFm5KE4pOMaG78z9h6LnH6pbI/FY/V29dysJIdyELP5GcxQO6BdOTYCxO+7iFUHemjb3TbHi1MYImGq5uReOHR5jGggNHquhxYS48vwT3ChEYBrekwYtQFalRwQ727oXIi1jZBzM2otS3Kw9Q1AApJmYUMkbmSMDXfdISP6qdZaCduaIiwrG5tEtwWtbqGkgc1DAI3bX7ouLIMbgWu39F0PCZGZDmmqeOY7p2BbXIedtsvqgon6MjSeSOcPsZP8T+iTcMbqYT0DUxjatqW8YppSbjkZlmj/AKQ1KizS09ggZspjbDDuhnyOkF6rHvyQczm6NJNm+iG8Mm9j7qWY7XurdbtjjjsNFnvSu2dsJoO3H5I2GSOR7JGsNjn7rpeFyuJFgAFdFDuEXGFsArUqEIeTYlYOCDnjDmndBPHlLBz7pXlwkgkWaSbNg01Lv2KzZMaqiK6rVp7kUrsLboC2lafVWu3Ao+iY8O14rw5wq11GLIJWax7FRLHsQlj21kj1RjTePIDzDT+iUcMNY4/uKaRBagbrdo8pQPEGN8MyO+6uR4hll7i0fD0AStzXPdsCpEZZ8e/oFBEJJo6T6rOg13mtQJy0nQ303UPkDTqc4bchSya8OfqA57gJnE5vgsIOl2saguq4cx2lukcxzXRYoOgXujmCwtAFalUhDSjcrJzdihZGGjpKAkie080JlQagHNckuWfDJa8Eg+iStymlxYRQB2vorukcRoNndbYwkDtO/sU4xXNBpyZhgc3uCiuEyPjyjE4+R48vum0g8tpXkN+2BWx/lvPdh/RJOFvuJgvonUfJbxi3IiqYue4pmmZ5ii+Ebe6Ry4ocb5nt0Q8jA0IDIk0jbr1Qbn77UpEri7STqvooc41pbVDnSJxeGSZhc5riGjaz1KtLwyTFn0SuBPomWHhCRoY0Eknr0XZYUbY4g3Y11TWCtIRkY2WrQrUqOCHk5lYuOxQ7z6IN5txaRSClka3Uwm0i4rIwRkA7noeiTjFEh1Cvmt4sZpcAbFcitmwOaPLZPqtBKWUHA2mGFnAfZvO36J3iMt7HA3uCCE4cLaUsym6ZAfVeBBhk9GkfkuZ4LLenddLGdkVCLKjibizAl0cyKvta5mMBo0/meqFychjbY3cpZPM13M0eiXyRSv3aHO7mln9Tynimxn5rdnC8kNLyDdVsoGO6Hcxu260icHicmFY0Egm9wtBNkZ8/iiM86Gyd8PxZWEN3dITvXRdFg4z2RjxOab4zAGopoWgU0qu5Id7RZ5rBzdkM8EWaS/LlEbqN2dxskmTLqk1A7FKuKNM0OpvxDcJbBM4Or8iiocoA2CDXMIyGZshq6PdbvLH+U048r7IYwOjdrYdTf0XRcAyxKRA8782rpatlpbmjkh4XeWVndhI/BcdwWcAN3XWY8ljmmeNuAq57deJI30tcTnZoY4xxu5bX3WeNhzZhB+EfmmuL9HgCHPbZPUpi3g8LeY27K44dFyDB+C3HD4i0ARgqTwjHOxjaAvN4NhDcwtJ9Qt24GOKDYmgDsFrHjgHytA+SKZEiI20Fu0bLRoU0qkWFg+gsHn3Q0lmwEBlRucCHMsdx0SjIw9QIa0nqDSVzYGQRTWP/AAKTZmFlskLhjyg3fwlD+Hla9oJL76CtH5UsbAGMeCOpaVEPEXNeNSc4mS17Ry3TDCBgnblR8mnkuzgkbNAHs3D26gl3ESWtsIU2AXf2n9F894NkaXBtbrr8OYuIsrosM3Hr7BCcYzGwQGK/NI38lzGDweWXI8Wdh1E+VvZdVh8PbE0WNwj2t23C8Y1ZsI7K4ZQXtCkRqwjUhtdFdrSVtG1ENAAUryqeSDkO5pYunYx1OIvssjmQmTR1PpstxRHwhe0jsvUOoUPiY8cgh5OHxvYaAF+iXu4NBRbpve7S7L+jEMtlrWOHYiilc30alx3h0Bc3+07has8bHYGSsIA2voun+j7w7BABsNcR7L3FRURPYoLUHYpd3af0XzPhbqmC6/AdqeAuwxW/6UDuubYDxPj0jTvHE87eg5LqY8drd637rQMAVhGrBgVg1e0qQxSGqwarhgPNSI+y0Y2loAppepVcNkLLGSCBzQ38PBJcWgk9SrjEYPui1YRFvIqQO4XtK9p7Ka2pUMazdDvYXgwVVbpdn4GoGSNtn7zP6grcEg8GOUN+Fzrb+Cy4y7TE8JLBkXw5xvzNBBXz3AdU7V1/DH1I1dtiu/0rXdgguBcNONk5mRIN5ZDp/wAU7peDVcNVg1WDV7Sp0qQ1WDVcNVg1Wa1XpepepepULRfJQQqFoKqWKpYo0KNK9pXtOyrpUFio5vdVjjDK0jraSce5UOthcq2Z+PFkRyAgjofULjMM/at911vD3VIwru+HDVjNaeoR4ArZXaLWgarBqsGqwavaVYNUhqkNVgFYBSArUvUvUvUqkbqK2VdKilBCjSvaVGlRpVS1RSo9qr90+yAkGP8AWS/JLRG1hcS7ovnedLGZ80xyOkjc/wAr3c3DfcrksU1KF1eAaDXFd9wd2rGaewTIDcBaNC1AVgFcBWDVOlSGqQ1SAppWAUgKaXqXl5VpepRSilFKKXqXqVXbLMGyvEKKu1jIKaa6rl/pU9zINrqt6XBuLiJu2y5+E6ZWldNhS2xt8l3/AACTViV6J03cj2RDG7K4CuGq4arAKQ1W0r1KaXqUgKaXl5eXl6lFL1L1KKXqUaVFKjmWqiMXyUliyIorOUfZkdt1zH0jh8XFdvsOa4CRpYJ3nly/ALnWfGPddFjfAxd79HP9v8l0EXxNRbVp1VwrBWCsF5SpXlK8vLy8vLy8oXl5QvKFBXlU81jJyKzf8B9lz3Gv9pL7L5/mf7Kf/I/oF//Z","59221699":"data:image/jpeg;base64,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","56653253":"data:image/jpeg;base64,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"};
+
+
+const TYPE_CSS = {
+  'OK':    { cls: 'err-matched',          label: 'Matched finding' },
+  'FF':    { cls: 'err-false-finding',     label: 'FF: False finding' },
+  'MF':    { cls: 'err-missing-finding',   label: 'MF: Missing finding' },
+  'WL':    { cls: 'err-wrong-location',    label: 'WL: Wrong location' },
+  'WS':    { cls: 'err-wrong-severity',    label: 'WS: Wrong severity' },
+  'FC':    { cls: 'err-false-comparison',  label: 'FC: False comparison' },
+  'MC':    { cls: 'err-missing-comparison', label: 'MC: Missing comparison' },
+  'INSIG': { cls: 'err-insig',             label: 'Clinically insignificant' },
+  'UNK':   { cls: 'err-unk',              label: 'Unclassified' }
+};
+
+const STEER_ANNOTS = [
+  { study_id:"55794889", baseline_types:["FF","FF","FF","FF","FF","FF"], baseline_missing:["No evidence of pneumothorax"], steered_types:["OK","INSIG"], steered_missing:[] },
+  { study_id:"52177303", baseline_types:["FF","FF"], baseline_missing:["Diffuse bilateral pulmonary opacifications, most prominent in the right mid and lower zones"], steered_types:["INSIG","INSIG","OK"], steered_missing:[] },
+  { study_id:"57885384", baseline_types:["FF","MF","OK","FF","FF","UNK","INSIG","MF"], baseline_missing:["No definite focal consolidation","No pleural effusion","No pneumothorax"], steered_types:["OK","OK","OK","OK"], steered_missing:[] },
+  { study_id:"57974904", baseline_types:["FF","FF","OK","UNK"], baseline_missing:["Absence of tension in the pneumothorax"], steered_types:["FF","UNK","INSIG","UNK","OK","OK"], steered_missing:[] },
+  { study_id:"54596345", baseline_types:["OK","OK","OK"], baseline_missing:["Intactness of the imaged osseous structures","Absence of free air below the right hemidiaphragm"], steered_types:["INSIG","OK","OK","INSIG","OK"], steered_missing:[] },
+  { study_id:"57379357", baseline_types:["UNK","OK","OK"], baseline_missing:["Rounded calcified nodule representing calcified granuloma","Absence of focal consolidation","Absence of pleural effusion"], steered_types:["UNK","OK","OK","FF"], steered_missing:["Rounded calcified nodule","No focal consolidation","Possible slight decrease in right paratracheal prominence"] },
+  { study_id:"59221699", baseline_types:["OK","OK","OK","OK"], baseline_missing:[], steered_types:["FF","FF","FF","FF","OK"], steered_missing:["Vascular markings extending to the lung apices bilaterally","Absence of pneumothorax"] },
+  { study_id:"56653253", baseline_types:["INSIG","INSIG","INSIG","OK","UNK"], baseline_missing:[], steered_types:["FF","FF","FF","FF","WS"], steered_missing:[] }
+];
+
+function splitSentences(text) {
+  return (text.match(/[^.]+\./g) || [text]).map(s => s.trim()).filter(s => s.length > 0);
+}
+
+function annotateReport(text, studyId, version) {
+  const annot = (STEER_ANNOTS_CURRENT || STEER_ANNOTS).find(a => a.study_id === studyId);
+  if (!annot) return text;
+  const types = annot[version + '_types'];
+  const missing = annot[version + '_missing'];
+  const sents = splitSentences(text);
+  const html = sents.map((s, i) => {
+    const t = types[i] || 'UNK';
+    const css = TYPE_CSS[t] || TYPE_CSS['UNK'];
+    return '<span class="' + css.cls + '" title="' + css.label + '">' + s + '</span>';
+  }).join(' ');
+  let missingHtml = '';
+  if (missing.length > 0) {
+    missingHtml = '<div class="missing-from-output">\u26A0 Missing from report: ' +
+      missing.map(m => '<span class="err-missing-finding" title="MF: Missing finding">' + m + '</span>').join('; ') + '</div>';
+  }
+  return html + missingHtml;
+}
+
+const STEER_EXAMPLES = [
+  {
+    study_id: "55794889", category: "large_improvement",
+    green_base: 0.0, green_steered: 1.0,
+    baseline_matched: 0, baseline_sig_total: 6,
+    baseline_errors: {"false_finding": 5, "missing_finding": 1, "wrong_location": 0, "wrong_severity": 0, "false_comparison": 0, "missing_comparison": 0},
+    steered_matched: 1, steered_sig_total: 0,
+    steered_errors: {"false_finding": 0, "missing_finding": 0, "wrong_location": 0, "wrong_severity": 0, "false_comparison": 0, "missing_comparison": 0},
+    ground_truth: "There is no evidence of pneumothorax.",
+    baseline: "There is a left-sided chest tube. There is a small left apical pneumothorax. There is a loculated left pleural effusion. There is a left retrocardiac opacity. There is a left-sided pleural effusion. There is a left-sided pleural effusion.",
+    steered: "There is no evidence of pneumothorax. There is no evidence of tension."
+  },
+  {
+    study_id: "52177303", category: "large_improvement",
+    green_base: 0.0, green_steered: 1.0,
+    baseline_matched: 0, baseline_sig_total: 3,
+    baseline_errors: {"false_finding": 2, "missing_finding": 1, "wrong_location": 0, "wrong_severity": 0, "false_comparison": 0, "missing_comparison": 0},
+    steered_matched: 1, steered_sig_total: 0,
+    steered_errors: {"false_finding": 0, "missing_finding": 0, "wrong_location": 0, "wrong_severity": 0, "false_comparison": 0, "missing_comparison": 0},
+    ground_truth: "Diffuse bilateral pulmonary opacifications, most prominent in the right mid and lower zones. Monitoring and support devices remain in place.",
+    baseline: "There is a tracheostomy tube in place. No evidence of pneumothorax.",
+    steered: "There is a tracheostomy tube in place. There is a right subclavian catheter that extends to the lower portion of the SVC. Diffuse bilateral pulmonary opacifications are present."
+  },
+  {
+    study_id: "57885384", category: "large_improvement",
+    green_base: 0.1429, green_steered: 1.0,
+    baseline_matched: 1, baseline_sig_total: 6,
+    baseline_errors: {"false_finding": 3, "missing_finding": 3, "wrong_location": 0, "wrong_severity": 0, "false_comparison": 0, "missing_comparison": 0},
+    steered_matched: 4, steered_sig_total: 0,
+    steered_errors: {"false_finding": 0, "missing_finding": 0, "wrong_location": 0, "wrong_severity": 0, "false_comparison": 0, "missing_comparison": 0},
+    ground_truth: "A right internal jugular catheter terminates in the low SVC. Lung volumes are low, without definite focal consolidation, pleural effusion, or pneumothorax.",
+    baseline: "Right internal jugular central venous catheter tip terminates in the proximal right atrium. No pneumothorax is identified. Lung volumes are low. Heart size is mildly enlarged. The aorta is tortuous. Crowding of the bronchovascular structures is present without overt pulmonary edema. Patchy opacities in the lung bases likely reflect areas of atelectasis. No pleural effusion is identified.",
+    steered: "There is a right IJ central venous catheter with its tip in the low SVC. There is no pneumothorax. Lung volumes are low. There is no focal consolidation or pleural effusion."
+  },
+  {
+    study_id: "57974904", category: "large_improvement",
+    green_base: 0.1667, green_steered: 0.6667,
+    baseline_matched: 1, baseline_sig_total: 5,
+    baseline_errors: {"false_finding": 2, "missing_finding": 1, "wrong_location": 1, "wrong_severity": 1, "false_comparison": 0, "missing_comparison": 0},
+    steered_matched: 2, steered_sig_total: 1,
+    steered_errors: {"false_finding": 1, "missing_finding": 0, "wrong_location": 0, "wrong_severity": 0, "false_comparison": 0, "missing_comparison": 0},
+    ground_truth: "There is a large right hydropneumothorax without evidence of tension. The cardiomediastinal silhouette is normal. The left lung is clear.",
+    baseline: "There is a large right pneumothorax with a deep sulcus sign and a small right pleural effusion. There is a large right lower lobe mass. The left lung is clear. The heart size is normal.",
+    steered: "There is a large right pneumothorax with collapse of the right lung. There is no mediastinal shift. There is no left pneumothorax. There is no pleural effusion. The heart is normal in size. The mediastinal contours are normal."
+  },
+  {
+    study_id: "54596345", category: "no_change",
+    green_base: 1.0, green_steered: 1.0,
+    baseline_matched: 3, baseline_sig_total: 0,
+    baseline_errors: {"false_finding": 0, "missing_finding": 0, "wrong_location": 0, "wrong_severity": 0, "false_comparison": 0, "missing_comparison": 0},
+    steered_matched: 4, steered_sig_total: 0,
+    steered_errors: {"false_finding": 0, "missing_finding": 0, "wrong_location": 0, "wrong_severity": 0, "false_comparison": 0, "missing_comparison": 0},
+    ground_truth: "No focal consolidation, effusion, or pneumothorax. The cardiomediastinal silhouette is normal. Imaged osseous structures are intact. No free air below the right hemidiaphragm is seen.",
+    baseline: "The lungs are clear without focal consolidation. No pleural effusion or pneumothorax is seen. The cardiac and mediastinal silhouettes are stable.",
+    steered: "The lungs are clear. There is no effusion or pneumothorax. Cardiac silhouette is within normal limits. Surgical clips are seen in the right upper mediastinum. No acute osseous abnormalities."
+  },
+  {
+    study_id: "57379357", category: "regression",
+    green_base: 1.0, green_steered: 0.3333,
+    baseline_matched: 2, baseline_sig_total: 0,
+    baseline_errors: {"false_finding": 0, "missing_finding": 0, "wrong_location": 0, "wrong_severity": 0, "false_comparison": 0, "missing_comparison": 0},
+    steered_matched: 2, steered_sig_total: 4,
+    steered_errors: {"false_finding": 1, "missing_finding": 3, "wrong_location": 0, "wrong_severity": 0, "false_comparison": 0, "missing_comparison": 0},
+    ground_truth: "Rounded calcified nodule in the region of the posterior right lung base is seen and represents calcified granuloma. No focal consolidation is seen. There is no pleural effusion or pneumothorax. Cardiac and mediastinal silhouettes are stable with possible slight decrease in right paratracheal prominence.",
+    baseline: "The lungs are clear. There is no pneumothorax. The heart and mediastinum are within normal limits.",
+    steered: "The lungs are clear. There is no pneumothorax. The cardiomediastinal silhouette is stable. Median sternotomy wires are noted."
+  },
+  {
+    study_id: "59221699", category: "regression",
+    green_base: 1.0, green_steered: 0.1429,
+    baseline_matched: 2, baseline_sig_total: 0,
+    baseline_errors: {"false_finding": 0, "missing_finding": 0, "wrong_location": 0, "wrong_severity": 0, "false_comparison": 0, "missing_comparison": 0},
+    steered_matched: 1, steered_sig_total: 6,
+    steered_errors: {"false_finding": 4, "missing_finding": 2, "wrong_location": 0, "wrong_severity": 0, "false_comparison": 0, "missing_comparison": 0},
+    ground_truth: "Vascular markings are seen extending to the lung apices bilaterally with no evidence of pneumothorax. The lungs remain clear.",
+    baseline: "The right PICC line tip is at the level of mid SVC. Heart size and mediastinum are grossly stable. Lungs are essentially clear. No pleural effusion or pneumothorax is seen.",
+    steered: "The right PICC line tip is at the level of the right atrium. The Dobbhoff tube is in the stomach. The NG tube is in the stomach. The right pigtail catheter is in place. The left lung is clear."
+  },
+  {
+    study_id: "56653253", category: "regression",
+    green_base: 1.0, green_steered: 0.1667,
+    baseline_matched: 1, baseline_sig_total: 0,
+    baseline_errors: {"false_finding": 0, "missing_finding": 0, "wrong_location": 0, "wrong_severity": 0, "false_comparison": 0, "missing_comparison": 0},
+    steered_matched: 1, steered_sig_total: 5,
+    steered_errors: {"false_finding": 4, "missing_finding": 0, "wrong_location": 0, "wrong_severity": 1, "false_comparison": 0, "missing_comparison": 0},
+    ground_truth: "The patient is in pulmonary edema, moderate.",
+    baseline: "The patient's chin obscures the right apex. There is a left-sided Port-A-Cath with distal lead tip in the distal SVC. There is cardiomegaly. There is a diffuse airspace process which may represent pulmonary edema. There are no pneumothoraces.",
+    steered: "The patient has a left Port-A-Cath. The tip of the catheter projects over the right atrium. No pneumothorax. Moderate cardiomegaly. Mild pulmonary edema."
+  }
+];
+
+let activeSteerFilter = 'all';
+
+function getCategoryBadge(cat) {
+  if (cat === 'large_improvement') return {label: 'Large improvement', cls: 'improvement'};
+  if (cat === 'moderate_improvement') return {label: 'Moderate improvement', cls: 'improvement'};
+  if (cat === 'no_change') return {label: 'No change', cls: 'no_change'};
+  return {label: 'Regression', cls: 'regression'};
+}
+
+
+function renderSteerExamples() {
+  const container = document.getElementById('steerExamples');
+  const currentSE = STEER_EXAMPLES_CURRENT.length ? STEER_EXAMPLES_CURRENT : STEER_EXAMPLES;
+  if (!currentSE || !currentSE.length) {
+    container.innerHTML = `<div style="padding:24px;color:var(--muted);font-size:13px">
+      No steering examples available for ${CURRENT_MODEL.toUpperCase()}.
+      Run <code>scripts/build_dashboard_from_pertoken.py</code> to generate them.
+    </div>`;
+    document.getElementById('steerCount').textContent = '';
+    return;
+  }
+  const filtered = currentSE.filter(ex => {
+    if (activeSteerFilter === 'all') return true;
+    if (activeSteerFilter === 'improvement') return ex.category.includes('improvement');
+    if (activeSteerFilter === 'no_change') return ex.category === 'no_change';
+    return ex.category === 'regression';
+  });
+  document.getElementById('steerCount').textContent = `${filtered.length} of ${currentSE.length} examples`;
+
+  container.innerHTML = filtered.map(ex => {
+    const badge = getCategoryBadge(ex.category);
+    const diff = ex.green_steered - ex.green_base;
+    const diffStr = diff > 0 ? `+${diff.toFixed(2)}` : diff < 0 ? `\u2212${Math.abs(diff).toFixed(2)}` : '0.00';
+    const diffColor = diff > 0.01 ? 'var(--boost)' : diff < -0.01 ? 'var(--suppress)' : 'var(--muted)';
+    const imgSrc = (STEER_IMAGES_CURRENT && STEER_IMAGES_CURRENT[ex.study_id]) || STEER_IMAGES[ex.study_id] || '';
+    const baselineAnnot = annotateReport(ex.baseline, ex.study_id, 'baseline');
+    const steeredAnnot = annotateReport(ex.steered, ex.study_id, 'steered');
+    const errKeys = ['false_finding','missing_finding','wrong_location','wrong_severity','false_comparison','missing_comparison'];
+    const errLabels = ['FF','MF','WL','WS','FC','MC'];
+    const errColors = ['#f87171','#f59e0b','#a855f7','#ec4899','#6366f1','#64748b'];
+    function errCell(v) {
+      return v > 0 ? '<span class="gb-cell has-err">' + v + '</span>' : '<span class="gb-cell no-err">0</span>';
+    }
+    const baseRow = errKeys.map((k,i) => errCell(ex.baseline_errors[k])).join('');
+    const steerRow = errKeys.map((k,i) => errCell(ex.steered_errors[k])).join('');
+    const baseTotalCls = ex.baseline_sig_total > 0 ? 'has-err' : 'gb-matched';
+    const steerTotalCls = ex.steered_sig_total > 0 ? 'has-err' : 'gb-matched';
+    return `
+      <div class="steer-card">
+        <div class="steer-card-header">
+          <span class="steer-card-study">s${ex.study_id}</span>
+          <span class="steer-badge ${badge.cls}">${badge.label}</span>
+          <div class="steer-scores">
+            <div style="text-align:center">
+              <div class="score-label">Baseline GREEN \u2191</div>
+              <div class="score-val">${ex.green_base.toFixed(2)}</div>
+            </div>
+            <div class="score-arrow">\u2192</div>
+            <div style="text-align:center">
+              <div class="score-label">Steered GREEN \u2191</div>
+              <div class="score-val">${ex.green_steered.toFixed(2)}</div>
+            </div>
+            <div style="text-align:center;padding-left:8px;border-left:1px solid var(--border)">
+              <div class="score-label">\u0394 GREEN</div>
+              <div class="score-val" style="color:${diffColor}">${diffStr}</div>
+            </div>
+            <div style="text-align:center;padding-left:8px;border-left:1px solid var(--border)">
+              <div class="score-label">Matched</div>
+              <div class="score-val" style="color:var(--boost)">${ex.baseline_matched}\u2192${ex.steered_matched}</div>
+            </div>
+            <div style="text-align:center;padding-left:8px;border-left:1px solid var(--border)">
+              <div class="score-label">Sig. errors</div>
+              <div class="score-val" style="color:var(--suppress)">${ex.baseline_sig_total}\u2192${ex.steered_sig_total}</div>
+            </div>
+          </div>
+        </div>
+        <div class="green-breakdown">
+          <div class="gb-hdr"></div>
+          ${errLabels.map((l,i) => '<div class="gb-hdr" style="border-bottom-color:'+errColors[i]+'">'+l+'</div>').join('')}
+          <div class="gb-hdr">\u03A3 sig</div>
+          <div class="gb-label gb-row-base">Baseline</div>
+          ${errKeys.map((k,i) => {const v=ex.baseline_errors[k]; return '<div class="gb-cell gb-row-base '+(v>0?'has-err':'no-err')+'">'+v+'</div>';}).join('')}
+          <div class="gb-total gb-row-base ${baseTotalCls}">${ex.baseline_sig_total}</div>
+          <div class="gb-label">Steered</div>
+          ${errKeys.map((k,i) => {const v=ex.steered_errors[k]; return '<div class="gb-cell '+(v>0?'has-err':'no-err')+'">'+v+'</div>';}).join('')}
+          <div class="gb-total ${steerTotalCls}">${ex.steered_sig_total}</div>
+        </div>
+        <div class="steer-card-body">
+          <div class="steer-img-wrap">
+            ${imgSrc ? '<img src="' + imgSrc + '" alt="CXR for s' + ex.study_id + '">' : '<div style="padding:20px;color:var(--muted);font-size:11px">Image unavailable</div>'}
+          </div>
+          <div class="steer-columns">
+            <div class="steer-col gt">
+              <div class="steer-col-label"><span class="col-dot" style="background:var(--accent)"></span>Ground Truth (reference)</div>
+              <div class="steer-col-text">${ex.ground_truth}</div>
+            </div>
+            <div class="steer-col baseline">
+              <div class="steer-col-label"><span class="col-dot" style="background:var(--suppress)"></span>Baseline (unsteered)</div>
+              <div class="steer-col-text">${baselineAnnot}</div>
+            </div>
+            <div class="steer-col steered">
+              <div class="steer-col-label"><span class="col-dot" style="background:var(--boost)"></span>Steered (\u03B1=2.0, n=50)</div>
+              <div class="steer-col-text">${steeredAnnot}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+document.querySelectorAll('[data-steer-filter]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-steer-filter]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeSteerFilter = btn.dataset.steerFilter;
+    renderSteerExamples();
+  });
+});
+
+function setSourceBadge(source) {
+  const badge = document.getElementById('modelSourceBadge');
+  if (!badge) return;
+  badge.classList.remove('causal', 'v1');
+  if (source === 'v3_causal' || source === 'causal') {
+    badge.textContent = 'V3 causal';
+    badge.classList.add('causal');
+  } else if (source === 'v1_correlation' || source === 'v1') {
+    badge.textContent = 'V1 correlation';
+    badge.classList.add('v1');
+  } else {
+    badge.textContent = source || '';
+  }
+}
+
+function loadModel(modelId) {
+  const meta = MODEL_REGISTRY.find(m => m.id === modelId) || MODEL_REGISTRY[0];
+  CURRENT_MODEL = meta.id;
+  document.getElementById('headerSubtitle').textContent =
+    `${meta.label} \u00B7 Layer ${meta.layer} \u00B7 12 headline causal features`;
+
+  const dashP = loadDashboardJson(`./dashboard_data_${meta.id}.json`);
+  const mlP = loadDashboardJsonMaybe(`./multilayer_${meta.id}.json`);
+  const seP = loadDashboardJsonMaybe(`./steer_examples_${meta.id}.json`);
+  const siP = loadDashboardJsonMaybe(`./steer_images_${meta.id}.json`);
+  const saP = loadDashboardJsonMaybe(`./steer_annots_${meta.id}.json`);
+
+  return Promise.all([dashP, mlP, seP, siP, saP])
+    .then(([data, mlData, seData, siData, saData]) => {
+      features = data.features || [];
+      const ptd = {};
+      Object.entries(data.per_type_delta || {}).forEach(([k, v]) => { ptd[parseInt(k, 10)] = v; });
+      PER_TYPE_DELTA = ptd;
+      const pat = {};
+      Object.entries(data.patterns || {}).forEach(([k, v]) => { pat[parseInt(k, 10)] = v; });
+      PATTERNS = pat;
+      SIMILARITY = data.similarity || {indices: [], matrix: []};
+      setSourceBadge(data.source);
+      selectedIdx = null;
+      FEATURE_EXPLANATIONS = null;
+      document.getElementById('mainPanel').innerHTML =
+        '<div class="empty-state"><div class="es-icon">&#9881;</div>' +
+        '<p>Select a feature from the sidebar<br>to inspect its activation profile and contexts.</p></div>';
+
+      ML_DATA_CURRENT = mlData || [];
+      STEER_EXAMPLES_CURRENT = seData || STEER_EXAMPLES;
+      STEER_IMAGES_CURRENT = siData || STEER_IMAGES;
+      STEER_ANNOTS_CURRENT = saData || STEER_ANNOTS;
+
+      renderSidebar();
+      renderHeatmap();
+      renderDensityChart();
+      renderSummaryTable();
+      renderMultiLayer();
+      renderSteerExamples();
+
+      return loadDashboardJsonMaybe(`./feature_explanations_${meta.id}.json`);
+    })
+    .then(expl => {
+      if (expl) {
+        FEATURE_EXPLANATIONS = expl;
+        if (selectedIdx !== null) {
+          const f = features.find(x => x.feature_idx === selectedIdx);
+          if (f) renderDetail(f);
+        }
+      }
+    })
+    .catch(err => {
+      console.error('loadModel failed:', err);
+      document.getElementById('sidebar').innerHTML =
+        `<div style="padding:20px;color:var(--harm)">
+          <strong>Could not load data for ${meta.label}.</strong><br>
+          Expected <code>dashboard_data_${meta.id}.json</code> or an entry in <code>preload.js</code>.<br>
+          <small style="color:var(--muted)">Local file: keep all JSON files next to <code>index.html</code> and run <code>python scripts/bundle_dashboard_preload.py</code> after edits.</small>
+        </div>`;
+    });
+}
+
+let censusData = null;
+function loadCensus() {
+  if (censusData) return Promise.resolve(censusData);
+  return loadDashboardJsonMaybe('./feature_census_dashboard.json').then(d => {
+    censusData = d;
+    return d;
+  });
+}
+
+function renderCensusTab() {
+  loadCensus().then(d => {
+    const root = document.getElementById('censusContent');
+    if (!d) {
+      root.innerHTML = `<div style="color:var(--muted);font-size:13px">
+        Census file not found. Run <code>scripts/prepare_census_for_dashboard.py</code>
+        to generate it from <code>feature_census_20260414.json</code>.
+      </div>`;
+      return;
+    }
+    const pairs = d.pairs || [];
+    let html = `<table class="summary-table"><thead><tr>
+      <th>Pair</th><th>n features</th><th>Jaccard (boost)</th><th>Jaccard (suppress)</th>
+      <th>Cosine (boost)</th><th>Cosine (suppress)</th></tr></thead><tbody>`;
+    pairs.forEach(p => {
+      html += `<tr>
+        <td><strong>${p.label}</strong></td>
+        <td>${p.n}</td>
+        <td>${p.jaccard_boost?.toFixed(2) ?? '\u2014'}</td>
+        <td>${p.jaccard_suppress?.toFixed(2) ?? '\u2014'}</td>
+        <td>${p.cosine_boost?.toFixed(2) ?? '\u2014'}</td>
+        <td>${p.cosine_suppress?.toFixed(2) ?? '\u2014'}</td>
+      </tr>`;
+    });
+    html += '</tbody></table>';
+    if (d.notes) html += `<p style="color:var(--muted);font-size:12px;margin-top:10px">${d.notes}</p>`;
+    root.innerHTML = html;
+  });
+}
+
+document.getElementById('modelSelect').addEventListener('change', (e) => {
+  loadModel(e.target.value);
+});
+
+loadModel('radvlm');
+renderCensusTab();
+</script>
+</body>
+</html>

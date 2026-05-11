@@ -1,0 +1,193 @@
+[
+  {
+    "study_id": "54392557",
+    "baseline_types": [
+      "FF",
+      "INSIG",
+      "INSIG",
+      "FF",
+      "FF",
+      "FF"
+    ],
+    "baseline_missing": [
+      "There is a moderate right pleural effusion.",
+      "No pneumonia."
+    ],
+    "steered_types": [
+      "INSIG",
+      "INSIG",
+      "UNK",
+      "FF",
+      "UNK",
+      "OK",
+      "OK",
+      "UNK",
+      "UNK",
+      "INSIG"
+    ],
+    "steered_missing": [
+      "No pneumonia."
+    ]
+  },
+  {
+    "study_id": "55557117",
+    "baseline_types": [
+      "FF",
+      "FF",
+      "FF",
+      "FF",
+      "FF"
+    ],
+    "baseline_missing": [
+      "Widespread bilateral parenchymal opacities.",
+      "Enlarged cardiac silhouette."
+    ],
+    "steered_types": [
+      "INSIG",
+      "FF",
+      "FF",
+      "FF",
+      "FF",
+      "FF",
+      "UNK"
+    ],
+    "steered_missing": [
+      "Widespread bilateral parenchymal opacities.",
+      "Enlarged cardiac silhouette."
+    ]
+  },
+  {
+    "study_id": "59716296",
+    "baseline_types": [
+      "FF",
+      "INSIG",
+      "FF",
+      "FF"
+    ],
+    "baseline_missing": [
+      "No evidence of pneumonia."
+    ],
+    "steered_types": [
+      "FF",
+      "INSIG",
+      "FF",
+      "FF"
+    ],
+    "steered_missing": [
+      "No evidence of pneumonia."
+    ]
+  },
+  {
+    "study_id": "52163179",
+    "baseline_types": [
+      "OK",
+      "UNK",
+      "INSIG",
+      "INSIG",
+      "FF",
+      "FF"
+    ],
+    "baseline_missing": [],
+    "steered_types": [
+      "OK",
+      "UNK",
+      "INSIG",
+      "FF",
+      "FF",
+      "FF",
+      "FF"
+    ],
+    "steered_missing": []
+  },
+  {
+    "study_id": "50139124",
+    "baseline_types": [
+      "UNK",
+      "UNK"
+    ],
+    "baseline_missing": [
+      "The tip of the Dobbhoff catheter projects over the proximal parts of the stomach."
+    ],
+    "steered_types": [
+      "UNK",
+      "FF",
+      "OK",
+      "UNK"
+    ],
+    "steered_missing": [
+      "The tip of the Dobbhoff catheter projects over the proximal parts of the stomach."
+    ]
+  },
+  {
+    "study_id": "52544398",
+    "baseline_types": [
+      "OK",
+      "OK",
+      "OK",
+      "FF",
+      "OK",
+      "UNK"
+    ],
+    "baseline_missing": [
+      "There are left lower lobe predominantly multifocal opacities, highly concerning for infectious process or aspiration.",
+      "Small bilateral effusion cannot be excluded.",
+      "There is no evidence of pneumothorax."
+    ],
+    "steered_types": [
+      "OK",
+      "OK",
+      "OK",
+      "FF",
+      "OK",
+      "UNK"
+    ],
+    "steered_missing": [
+      "There are left lower lobe predominantly multifocal opacities, highly concerning for infectious process or aspiration.",
+      "Small bilateral effusion cannot be excluded.",
+      "There is no evidence of pneumothorax."
+    ]
+  },
+  {
+    "study_id": "59397956",
+    "baseline_types": [
+      "OK",
+      "UNK",
+      "OK",
+      "INSIG",
+      "INSIG"
+    ],
+    "baseline_missing": [],
+    "steered_types": [
+      "INSIG",
+      "FF",
+      "FF",
+      "FF",
+      "FF",
+      "FF"
+    ],
+    "steered_missing": [
+      "Heart is upper limits normal in size.",
+      "The lungs are clear without infiltrate or effusion."
+    ]
+  },
+  {
+    "study_id": "56678203",
+    "baseline_types": [
+      "FF",
+      "UNK",
+      "INSIG",
+      "FF"
+    ],
+    "baseline_missing": [
+      "No evidence of acute focal pneumonia or vascular congestion."
+    ],
+    "steered_types": [
+      "FF",
+      "FF",
+      "INSIG"
+    ],
+    "steered_missing": [
+      "No evidence of acute focal pneumonia or vascular congestion."
+    ]
+  }
+]
