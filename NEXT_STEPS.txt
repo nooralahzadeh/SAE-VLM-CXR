@@ -4,7 +4,7 @@ Remote already configured for this bundle:
   origin = https://github.com/nooralahzadeh/SAE-VLM-CXR.git
 
 A) Push from this folder (authenticate when prompted, or use SSH)
-   cd "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$PWD")")"  # or: cd .../paper/dashboard_public_radvlm
+   cd paper/dashboard_public_radvlm   # from RadVLM repo root
    git push -u origin main
 
    If HTTPS asks for password: use a GitHub Personal Access Token (classic), not account password.
